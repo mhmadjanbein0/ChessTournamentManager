@@ -129,6 +129,25 @@ Tips:
   Core and WPF code stay the same.
 - Never commit passwords or connection strings with real credentials.
 
+## Publishing a new version (GitHub Release)
+
+Releases are built automatically by GitHub Actions (`.github/workflows/release.yml`).
+When `main` is ready, push a version tag:
+
+```powershell
+git checkout main
+git pull
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+GitHub then runs the tests, builds `ChessTournamentManager.exe` and creates the release
+**v1.1.0** with the exe attached. If a test fails, no release is created (see the
+**Actions** tab). Each release is a fixed snapshot: a new version means a new tag.
+
+Version numbers: `v1.0.1` for a fix, `v1.1.0` for a new feature, `v2.0.0` for a big
+change such as moving from JSON to SQL.
+
 ## Documentation
 
 | File | Content |
