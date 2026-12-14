@@ -1,0 +1,170 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ChessTournamentManager.Core.Exceptions;
+using ChessTournamentManager.Core.Interfaces;
+using ChessTournamentManager.Core.Models;
+
+namespace ChessTournamentManager.Infrastructure.Persistence;
+
+/// <summary>
+/// Stores the tournament in one human-readable JSON text file using System.Text.Json.
+///
+/// Safe save: the JSON is first written to "file.tmp"; only when that succeeded is the
+/// real file replaced (the previous version is kept as "file.bak"). A crash or a full
+/// disk during saving therefore never destroys the last valid file.
+/// </summary>
+public class JsonTournamentRepository : ITournamentRepository
+{
+    /// <summary>Version of the JSON format written by this program.</summary>
+    public const int CurrentSchemaVersion = 1;
+
+    public const string DefaultFileName = "tournament.json";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() } // enums are saved as readable text
+    };
+
+    private readonly string _filePath;
+
+    public JsonTournamentRepository(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            throw new ArgumentException("A file path is required.", nameof(filePath));
+        }
+
+        _filePath = Path.GetFullPath(filePath);
+    }
+
+    /// <summary>
+    /// Default location: %LOCALAPPDATA%\ChessTournamentManager\tournament.json
+    /// (a folder of the current Windows user that is always writable).
+    /// </summary>
+    public static string DefaultFilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "ChessTournamentManager",
+        DefaultFileName);
+
+    public string StorageLocation => _filePath;
+
+    public bool HasSavedTournament() => File.Exists(_filePath);
+
+    public void Save(Tournament tournament)
+    {
+        ArgumentNullException.ThrowIfNull(tournament);
+
+        var file = new TournamentFileDto
+        {
+            SchemaVersion = CurrentSchemaVersion,
+            Application = "Chess Tournament Manager",
+            SavedAt = DateTime.Now,
+            Tournament = TournamentMapper.ToDto(tournament)
+        };
+
+        string json = JsonSerializer.Serialize(file, JsonOptions);
+        string tempPath = _filePath + ".tmp";
+
+        try
+        {
+            string? directory = Path.GetDirectoryName(_filePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(tempPath, json);
+
+            if (File.Exists(_filePath))
+            {
+                File.Replace(tempPath, _filePath, _filePath + ".bak");
+            }
+            else
+            {
+                File.Move(tempPath, _filePath);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            TryDelete(tempPath);
+            throw new TournamentStorageException(
+                $"The tournament could not be saved to \"{_filePath}\". The previously saved file was not changed. " +
+                $"Details: {ex.Message}", ex);
+        }
+    }
+
+    public Tournament Load()
+    {
+        if (!File.Exists(_filePath))
+        {
+            throw new TournamentStorageException($"No saved tournament was found at \"{_filePath}\".");
+        }
+
+        string json;
+        try
+        {
+            json = File.ReadAllText(_filePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new TournamentStorageException($"The file \"{_filePath}\" could not be read. Details: {ex.Message}", ex);
+        }
+
+        TournamentFileDto? file;
+        try
+        {
+            file = JsonSerializer.Deserialize<TournamentFileDto>(json, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new TournamentStorageException(
+                $"The file \"{_filePath}\" is damaged or is not a valid tournament file (invalid JSON). Details: {ex.Message}", ex);
+        }
+
+        if (file == null)
+        {
+            throw new TournamentStorageException($"The file \"{_filePath}\" is empty.");
+        }
+
+        if (file.SchemaVersion <= 0)
+        {
+            throw new TournamentStorageException(
+                $"The file \"{_filePath}\" is not a Chess Tournament Manager file (no SchemaVersion).");
+        }
+
+        if (file.SchemaVersion > CurrentSchemaVersion)
+        {
+            throw new TournamentStorageException(
+                $"The file was created by a newer version of the program (format {file.SchemaVersion}). " +
+                $"This version can only read format {CurrentSchemaVersion}.");
+        }
+
+        if (file.Tournament == null)
+        {
+            throw new TournamentStorageException($"The file \"{_filePath}\" does not contain a tournament.");
+        }
+
+        return TournamentMapper.FromDto(file.Tournament);
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (IOException)
+        {
+            // Ignore: a left-over temporary file is harmless.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Ignore for the same reason.
+        }
+    }
+}

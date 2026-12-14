@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+publish/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.rsuser
+
+# Test results
+TestResults/
+
+# Local tool settings
+.claude/settings.local.json
+
+# Backup/temporary files written by the JSON repository
+*.json.bak
+*.json.tmp

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WPF = Views (XAML) + ViewModels (MVVM). No business rules live here. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ChessTournamentManager.WPF</RootNamespace>
+    <AssemblyName>ChessTournamentManager</AssemblyName>
+    <Product>Chess Tournament Manager</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ChessTournamentManager.Core\ChessTournamentManager.Core.csproj" />
+    <ProjectReference Include="..\ChessTournamentManager.Infrastructure\ChessTournamentManager.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

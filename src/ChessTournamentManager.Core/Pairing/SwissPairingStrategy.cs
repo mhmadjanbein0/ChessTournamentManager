@@ -1,0 +1,235 @@
+using ChessTournamentManager.Core.Models;
+
+namespace ChessTournamentManager.Core.Pairing;
+
+/// <summary>
+/// A documented, simplified Swiss-system pairing (NOT a full FIDE Dutch implementation).
+///
+/// Algorithm (see docs/pairing-and-tie-break-rules.md for the full explanation):
+/// <list type="number">
+///   <item>Rank the players: points (desc), rating (desc), name, ID. Round 1 = rating order.</item>
+///   <item>Odd number of players: give the bye to the lowest-ranked player who has not had
+///         a bye yet. If the others then cannot be paired, try the next lowest, and so on.</item>
+///   <item>Pair with backtracking. Take the highest-ranked unpaired player and try opponents
+///         in order of preference:
+///         (a) players of the same score group, starting with the player half a group below
+///             (top half vs bottom half: 1-5, 2-6, 3-7, 4-8 in a group of 8);
+///         (b) then players from the nearest other score groups (a "float").
+///         Opponents already met are never tried. Inside each part, opponents whose colour
+///         wishes clash less are tried first (<see cref="ColorAllocator.GetConflictLevel"/>).
+///         If the rest of the players cannot be paired after a choice, the choice is undone
+///         and the next opponent is tried.</item>
+///   <item>Assign colours with <see cref="ColorAllocator"/>; boards are numbered in pairing order.</item>
+/// </list>
+/// If no valid pairing exists, a clear failure is returned. The no-rematch rule is never relaxed.
+/// </summary>
+public class SwissPairingStrategy : PairingStrategy
+{
+    /// <summary>
+    /// Safety limit for the backtracking search. Normal tournaments need only a few
+    /// hundred steps; the limit protects the UI from freezing in pathological cases.
+    /// </summary>
+    public const int MaxSearchSteps = 200_000;
+
+    public override string Name => "Swiss System";
+
+    protected override PairingResult CreatePairings(IReadOnlyList<TournamentParticipant> participants, int roundNumber)
+    {
+        List<TournamentParticipant> ranked = RankForPairing(participants);
+        var search = new PairingSearch();
+
+        try
+        {
+            if (ranked.Count % 2 == 0)
+            {
+                List<(TournamentParticipant Higher, TournamentParticipant Lower)>? pairs = search.FindPairs(ranked);
+                return pairs == null
+                    ? PairingResult.Failure(NoPairingMessage(roundNumber))
+                    : PairingResult.Success(BuildBoards(pairs, byePlayer: null));
+            }
+
+            // Odd number of players: lowest-ranked eligible player first.
+            List<TournamentParticipant> byeCandidates = ranked.Where(p => !p.HasReceivedBye).Reverse().ToList();
+            if (byeCandidates.Count == 0)
+            {
+                return PairingResult.Failure(
+                    $"Round {roundNumber} needs a bye, but every player has already received one. " +
+                    "A player cannot receive a second bye.");
+            }
+
+            foreach (TournamentParticipant candidate in byeCandidates)
+            {
+                List<TournamentParticipant> others = ranked.Where(p => p != candidate).ToList();
+                var pairs = search.FindPairs(others);
+                if (pairs != null)
+                {
+                    return PairingResult.Success(BuildBoards(pairs, candidate));
+                }
+            }
+
+            return PairingResult.Failure(NoPairingMessage(roundNumber) +
+                " (Every eligible player was tried for the bye.)");
+        }
+        catch (SearchLimitReachedException)
+        {
+            return PairingResult.Failure(
+                $"Round {roundNumber}: the pairing search was stopped because it took too long " +
+                "without finding a valid pairing.");
+        }
+    }
+
+    /// <summary>
+    /// Ranking used for pairing: points, then rating, then name and ID only to make
+    /// the order deterministic. (This is NOT the standings order, which uses Buchholz.)
+    /// </summary>
+    public static List<TournamentParticipant> RankForPairing(IEnumerable<TournamentParticipant> participants)
+    {
+        return participants
+            .OrderByDescending(p => p.Points)
+            .ThenByDescending(p => p.Player.Rating)
+            .ThenBy(p => p.Player.FullName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.PlayerId)
+            .ToList();
+    }
+
+    private static List<BoardPairing> BuildBoards(
+        List<(TournamentParticipant Higher, TournamentParticipant Lower)> pairs,
+        TournamentParticipant? byePlayer)
+    {
+        var boards = new List<BoardPairing>();
+        for (int i = 0; i < pairs.Count; i++)
+        {
+            boards.Add(ColorAllocator.AssignColors(pairs[i].Higher, pairs[i].Lower, i));
+        }
+
+        if (byePlayer != null)
+        {
+            boards.Add(new BoardPairing(byePlayer.PlayerId, null)); // the bye is always the last board
+        }
+
+        return boards;
+    }
+
+    private static string NoPairingMessage(int roundNumber) =>
+        $"No valid pairing exists for round {roundNumber}: the remaining players cannot all be paired " +
+        "without someone meeting an opponent for the second time.";
+
+    /// <summary>
+    /// The recursive backtracking search. A separate small class keeps the step counter
+    /// of one search away from the strategy object.
+    /// </summary>
+    private sealed class PairingSearch
+    {
+        private int _steps;
+
+        /// <summary>
+        /// Pairs all players of the ranked list, or returns null if impossible.
+        /// </summary>
+        public List<(TournamentParticipant Higher, TournamentParticipant Lower)>? FindPairs(
+            List<TournamentParticipant> ranked)
+        {
+            var result = new List<(TournamentParticipant, TournamentParticipant)>();
+            return TryPair(ranked, result) ? result : null;
+        }
+
+        private bool TryPair(
+            List<TournamentParticipant> unpaired,
+            List<(TournamentParticipant Higher, TournamentParticipant Lower)> result)
+        {
+            if (unpaired.Count == 0)
+            {
+                return true; // everybody is paired
+            }
+
+            if (++_steps > MaxSearchSteps)
+            {
+                throw new SearchLimitReachedException();
+            }
+
+            // Quick check: if someone has no possible opponent left, stop exploring this branch.
+            if (SomeoneHasNoOpponent(unpaired))
+            {
+                return false;
+            }
+
+            TournamentParticipant top = unpaired[0];
+
+            foreach (TournamentParticipant opponent in OrderCandidates(top, unpaired))
+            {
+                result.Add((top, opponent));
+
+                List<TournamentParticipant> rest = unpaired.Where(p => p != top && p != opponent).ToList();
+                if (TryPair(rest, result))
+                {
+                    return true;
+                }
+
+                result.RemoveAt(result.Count - 1); // undo and try the next opponent
+            }
+
+            return false;
+        }
+
+        private static bool SomeoneHasNoOpponent(List<TournamentParticipant> unpaired)
+        {
+            foreach (TournamentParticipant player in unpaired)
+            {
+                bool hasOpponent = unpaired.Any(other => other != player && !player.HasPlayed(other.PlayerId));
+                if (!hasOpponent)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Opponents for <paramref name="top"/> in order of preference (see class summary).
+        /// </summary>
+        private static IEnumerable<TournamentParticipant> OrderCandidates(
+            TournamentParticipant top,
+            List<TournamentParticipant> unpaired)
+        {
+            // The score group of the top player, in ranking order (top is at index 0).
+            List<TournamentParticipant> group = unpaired.Where(p => p.Points == top.Points).ToList();
+            int half = group.Count / 2;
+
+            // (a) Same score group: first the bottom half from its top (index half, half+1, ...),
+            //     then the top half from the bottom (index half-1, half-2, ..., 1).
+            var sameGroupOrder = new List<TournamentParticipant>();
+            for (int i = Math.Max(half, 1); i < group.Count; i++)
+            {
+                sameGroupOrder.Add(group[i]);
+            }
+
+            for (int i = half - 1; i >= 1; i--)
+            {
+                sameGroupOrder.Add(group[i]);
+            }
+
+            // Never a rematch. Inside the score group, opponents whose colour wishes clash
+            // less come first; OrderBy is stable, so equal clash levels keep the
+            // "top half vs bottom half" order above.
+            IEnumerable<TournamentParticipant> allowedSameGroup = sameGroupOrder
+                .Where(p => !top.HasPlayed(p.PlayerId))
+                .OrderBy(p => ColorAllocator.GetConflictLevel(top, p));
+
+            // (b) Other score groups: nearest score first, then smaller colour clash,
+            //     then ranking order.
+            IEnumerable<TournamentParticipant> allowedOthers = unpaired
+                .Where(p => p.Points != top.Points && !top.HasPlayed(p.PlayerId))
+                .Select((p, index) => (Player: p, Index: index))
+                .OrderBy(x => Math.Abs(x.Player.Points - top.Points))
+                .ThenBy(x => ColorAllocator.GetConflictLevel(top, x.Player))
+                .ThenBy(x => x.Index)
+                .Select(x => x.Player);
+
+            return allowedSameGroup.Concat(allowedOthers).ToList();
+        }
+    }
+
+    private sealed class SearchLimitReachedException : Exception
+    {
+    }
+}

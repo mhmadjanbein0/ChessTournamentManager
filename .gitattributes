@@ -1,0 +1,9 @@
+# Store text files with LF in the repository; Git converts them for each machine.
+* text=auto
+
+# Visual Studio solution files must keep Windows line endings.
+*.sln text eol=crlf
+
+*.png binary
+*.jpg binary
+*.exe binary

@@ -1,0 +1,202 @@
+{
+  "SchemaVersion": 1,
+  "Application": "Chess Tournament Manager",
+  "SavedAt": "2026-12-14T18:35:02.7675743+02:00",
+  "Tournament": {
+    "Id": "3993a6fc-87d0-4aab-beb1-7fbc66aa47b3",
+    "Name": "SAMPLE - University Chess Open",
+    "Location": "Lebanese University, Hadath",
+    "StartDate": "2026-11-20T00:00:00",
+    "NumberOfRounds": 4,
+    "Status": "Completed",
+    "Players": [
+      {
+        "Id": 1,
+        "FullName": "Alice Haddad",
+        "Rating": 2150,
+        "Nationality": "Lebanon",
+        "DateOfBirth": "2001-03-14T00:00:00"
+      },
+      {
+        "Id": 2,
+        "FullName": "Bilal Saad",
+        "Rating": 2010,
+        "Nationality": "Lebanon",
+        "DateOfBirth": null
+      },
+      {
+        "Id": 3,
+        "FullName": "Carla Nassar",
+        "Rating": 1890,
+        "Nationality": "France",
+        "DateOfBirth": null
+      },
+      {
+        "Id": 4,
+        "FullName": "Dani Khoury",
+        "Rating": 1820,
+        "Nationality": null,
+        "DateOfBirth": null
+      },
+      {
+        "Id": 5,
+        "FullName": "Elie Mansour",
+        "Rating": 1700,
+        "Nationality": "Lebanon",
+        "DateOfBirth": null
+      },
+      {
+        "Id": 6,
+        "FullName": "Farah Aoun",
+        "Rating": 1650,
+        "Nationality": null,
+        "DateOfBirth": null
+      },
+      {
+        "Id": 7,
+        "FullName": "Georges Rizk",
+        "Rating": 0,
+        "Nationality": null,
+        "DateOfBirth": null
+      }
+    ],
+    "Rounds": [
+      {
+        "Number": 1,
+        "CreatedAt": "2026-12-14T18:35:02.7511687+02:00",
+        "Matches": [
+          {
+            "BoardNumber": 1,
+            "WhitePlayerId": 1,
+            "BlackPlayerId": 4,
+            "IsBye": false,
+            "Result": "WhiteWin"
+          },
+          {
+            "BoardNumber": 2,
+            "WhitePlayerId": 5,
+            "BlackPlayerId": 2,
+            "IsBye": false,
+            "Result": "Draw"
+          },
+          {
+            "BoardNumber": 3,
+            "WhitePlayerId": 3,
+            "BlackPlayerId": 6,
+            "IsBye": false,
+            "Result": "BlackWin"
+          },
+          {
+            "BoardNumber": 4,
+            "WhitePlayerId": 7,
+            "BlackPlayerId": null,
+            "IsBye": true,
+            "Result": "Bye"
+          }
+        ]
+      },
+      {
+        "Number": 2,
+        "CreatedAt": "2026-12-14T18:35:02.7630983+02:00",
+        "Matches": [
+          {
+            "BoardNumber": 1,
+            "WhitePlayerId": 6,
+            "BlackPlayerId": 1,
+            "IsBye": false,
+            "Result": "Draw"
+          },
+          {
+            "BoardNumber": 2,
+            "WhitePlayerId": 2,
+            "BlackPlayerId": 7,
+            "IsBye": false,
+            "Result": "BlackWin"
+          },
+          {
+            "BoardNumber": 3,
+            "WhitePlayerId": 3,
+            "BlackPlayerId": 5,
+            "IsBye": false,
+            "Result": "WhiteWin"
+          },
+          {
+            "BoardNumber": 4,
+            "WhitePlayerId": 4,
+            "BlackPlayerId": null,
+            "IsBye": true,
+            "Result": "Bye"
+          }
+        ]
+      },
+      {
+        "Number": 3,
+        "CreatedAt": "2026-12-14T18:35:02.7632839+02:00",
+        "Matches": [
+          {
+            "BoardNumber": 1,
+            "WhitePlayerId": 7,
+            "BlackPlayerId": 6,
+            "IsBye": false,
+            "Result": "BlackWin"
+          },
+          {
+            "BoardNumber": 2,
+            "WhitePlayerId": 1,
+            "BlackPlayerId": 3,
+            "IsBye": false,
+            "Result": "WhiteWin"
+          },
+          {
+            "BoardNumber": 3,
+            "WhitePlayerId": 4,
+            "BlackPlayerId": 2,
+            "IsBye": false,
+            "Result": "WhiteWin"
+          },
+          {
+            "BoardNumber": 4,
+            "WhitePlayerId": 5,
+            "BlackPlayerId": null,
+            "IsBye": true,
+            "Result": "Bye"
+          }
+        ]
+      },
+      {
+        "Number": 4,
+        "CreatedAt": "2026-12-14T18:35:02.7636395+02:00",
+        "Matches": [
+          {
+            "BoardNumber": 1,
+            "WhitePlayerId": 7,
+            "BlackPlayerId": 1,
+            "IsBye": false,
+            "Result": "WhiteWin"
+          },
+          {
+            "BoardNumber": 2,
+            "WhitePlayerId": 6,
+            "BlackPlayerId": 5,
+            "IsBye": false,
+            "Result": "WhiteWin"
+          },
+          {
+            "BoardNumber": 3,
+            "WhitePlayerId": 4,
+            "BlackPlayerId": 3,
+            "IsBye": false,
+            "Result": "Draw"
+          },
+          {
+            "BoardNumber": 4,
+            "WhitePlayerId": 2,
+            "BlackPlayerId": null,
+            "IsBye": true,
+            "Result": "Bye"
+          }
+        ]
+      }
+    ]
+  }
+}

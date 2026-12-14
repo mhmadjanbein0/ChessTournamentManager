@@ -1,0 +1,191 @@
+using System.Windows.Input;
+using ChessTournamentManager.Core.Enums;
+using ChessTournamentManager.Core.Models;
+using ChessTournamentManager.WPF.Services;
+
+namespace ChessTournamentManager.WPF.ViewModels;
+
+/// <summary>
+/// Tournament Dashboard: a summary of the tournament, the current round and the
+/// actions that are allowed in the current state (start, generate next round, complete).
+/// </summary>
+public class DashboardViewModel : PageViewModel
+{
+    public DashboardViewModel(TournamentSession session, IDialogService dialogs, Action<PageKind> navigate)
+        : base(session, dialogs, navigate)
+    {
+        StartTournamentCommand = new RelayCommand(StartTournament, () => Tournament?.IsSetup == true);
+        GenerateNextRoundCommand = new RelayCommand(GenerateNextRound, () => Tournament?.CanGenerateNextRound == true);
+        CompleteTournamentCommand = new RelayCommand(CompleteTournament, () => Tournament?.CanComplete == true);
+        EnterResultsCommand = new RelayCommand(() => Navigate(PageKind.Results), () => Tournament?.CurrentRound != null);
+    }
+
+    public override string Title => "Dashboard";
+
+    public override PageKind Kind => PageKind.Dashboard;
+
+    public override bool IsAvailable => Tournament != null;
+
+    public ICommand StartTournamentCommand { get; }
+
+    public ICommand GenerateNextRoundCommand { get; }
+
+    public ICommand CompleteTournamentCommand { get; }
+
+    public ICommand EnterResultsCommand { get; }
+
+    public bool IsSetup => Tournament?.Status == TournamentStatus.Setup;
+
+    public bool IsInProgress => Tournament?.Status == TournamentStatus.InProgress;
+
+    public bool IsCompleted => Tournament?.Status == TournamentStatus.Completed;
+
+    public string Name => Tournament?.Name ?? string.Empty;
+
+    public string LocationText => string.IsNullOrEmpty(Tournament?.Location) ? "Not set" : Tournament.Location;
+
+    public string StartDateText => Tournament?.StartDate.ToString("dd MMM yyyy") ?? string.Empty;
+
+    public string StatusText => Tournament?.Status switch
+    {
+        TournamentStatus.Setup => "Setup",
+        TournamentStatus.InProgress => "In progress",
+        TournamentStatus.Completed => "Completed",
+        _ => string.Empty
+    };
+
+    public string PlayersText => Tournament == null ? string.Empty : $"{Tournament.Players.Count}";
+
+    public string RoundsText => Tournament == null
+        ? string.Empty
+        : $"{Tournament.Rounds.Count} of {Tournament.NumberOfRounds}";
+
+    public string PairingSystemText => Session.Service.PairingStrategy.Name + ", Buchholz tie-break";
+
+    public string CurrentRoundText
+    {
+        get
+        {
+            Round? round = Tournament?.CurrentRound;
+            if (round == null)
+            {
+                return "No round generated yet.";
+            }
+
+            int games = round.Matches.Count(m => !m.IsBye);
+            int done = round.Matches.Count(m => !m.IsBye && m.HasResult);
+            return $"Round {round.Number}: {done} of {games} results entered";
+        }
+    }
+
+    /// <summary>Tells the user what to do next, or why an action is not available.</summary>
+    public string NextStepText
+    {
+        get
+        {
+            if (Tournament == null)
+            {
+                return string.Empty;
+            }
+
+            switch (Tournament.Status)
+            {
+                case TournamentStatus.Setup:
+                    IReadOnlyList<string> problems = Tournament.GetStartProblems();
+                    return problems.Count == 0
+                        ? "Ready to start. Players and settings are locked once the tournament starts."
+                        : "Before starting: " + string.Join(" ", problems);
+
+                case TournamentStatus.InProgress:
+                    if (Tournament.CanComplete)
+                    {
+                        return "All rounds are played. Finish the tournament to publish the final standings.";
+                    }
+
+                    string? problem = Tournament.GetNextRoundProblem();
+                    return problem == null
+                        ? $"Generate round {Tournament.NextRoundNumber}."
+                        : problem + " Enter the missing results first.";
+
+                default:
+                    return "The tournament is finished. See Final Results.";
+            }
+        }
+    }
+
+    public override void Refresh()
+    {
+        // Every displayed property is calculated from the tournament: refresh them all.
+        OnPropertyChanged(string.Empty);
+    }
+
+    private void StartTournament()
+    {
+        Tournament? tournament = Tournament;
+        if (tournament == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<string> problems = tournament.GetStartProblems();
+        if (problems.Count > 0)
+        {
+            Dialogs.ShowError(string.Join("\n", problems), "Cannot start yet");
+            return;
+        }
+
+        bool confirmed = Dialogs.Confirm(
+            $"Start \"{tournament.Name}\" with {tournament.Players.Count} players and {tournament.NumberOfRounds} rounds?\n\n" +
+            "After the start, players and tournament settings can no longer be changed.",
+            "Start tournament");
+
+        if (confirmed && ApplyChange(tournament.Start, "Tournament started."))
+        {
+            if (Dialogs.Confirm("The tournament has started. Generate the round 1 pairings now?", "Round 1"))
+            {
+                GenerateNextRound();
+            }
+        }
+    }
+
+    private void GenerateNextRound()
+    {
+        Tournament? tournament = Tournament;
+        if (tournament == null)
+        {
+            return;
+        }
+
+        int roundNumber = tournament.NextRoundNumber;
+
+        // A PairingFailedException (no valid pairing) is a TournamentRuleException,
+        // so ApplyChange shows its explanation and nothing is changed.
+        bool generated = ApplyChange(
+            () => Session.Service.GenerateNextRound(tournament),
+            $"Round {roundNumber} pairings generated.",
+            errorTitle: "Cannot generate the round");
+
+        if (generated)
+        {
+            Navigate(PageKind.Pairings);
+        }
+    }
+
+    private void CompleteTournament()
+    {
+        Tournament? tournament = Tournament;
+        if (tournament == null)
+        {
+            return;
+        }
+
+        bool confirmed = Dialogs.Confirm(
+            "Finish the tournament?\n\nResults can no longer be changed after this.",
+            "Finish tournament");
+
+        if (confirmed && ApplyChange(tournament.Complete, "Tournament finished."))
+        {
+            Navigate(PageKind.FinalResults);
+        }
+    }
+}

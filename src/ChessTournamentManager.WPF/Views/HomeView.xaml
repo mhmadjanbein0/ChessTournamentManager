@@ -1,0 +1,39 @@
+<UserControl x:Class="ChessTournamentManager.WPF.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Home" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
+
+            <!-- Current tournament -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="CURRENT TOURNAMENT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" />
+                    <TextBlock Text="{Binding CurrentTournamentTitle}" FontSize="20" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding CurrentTournamentSummary}" Style="{StaticResource MutedText}" Margin="0,4,0,16" />
+                    <WrapPanel>
+                        <Button Content="Open dashboard" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueCommand}"
+                                Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Load saved tournament" Style="{StaticResource SecondaryButton}" Command="{Binding LoadSavedCommand}" />
+                        <Button Content="New tournament" Style="{StaticResource SecondaryButton}" Command="{Binding NewTournamentCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Data file -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="DATA FILE" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,8" />
+                    <TextBox Text="{Binding DataFilePath, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,12" />
+                    <WrapPanel>
+                        <Button Content="Open folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenDataFolderCommand}" />
+                        <Button Content="Export..." Style="{StaticResource SecondaryButton}" Command="{Binding ExportCommand}"
+                                ToolTip="Save a copy of the tournament as a JSON file." />
+                        <Button Content="Import..." Style="{StaticResource SecondaryButton}" Command="{Binding ImportCommand}"
+                                ToolTip="Open a tournament JSON file. It replaces the current tournament." />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

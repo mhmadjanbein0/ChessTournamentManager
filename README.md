@@ -1,0 +1,156 @@
+# Chess Tournament Manager
+
+A Windows desktop application (C#, WPF, MVVM) that manages **one Swiss-system
+chess tournament at a time**, with **Buchholz** as the only tie-break.
+University Object-Oriented Programming project, version 1.
+
+## Features
+
+- Create one tournament: name, location, start date, number of rounds (1–20).
+- Register players manually (full name, rating, optional nationality and date of birth);
+  add, edit and remove players while the tournament is in **Setup**.
+- Validation: empty names, negative ratings, duplicate names, too few players, and so on.
+- Start the tournament after a confirmation. Registration and settings are then locked.
+- Swiss pairings for every round: rating order in round 1, then score groups, no rematches,
+  colour balancing, at most one bye per player (a bye is worth 1 point).
+- Pairings screen with board numbers and a clearly marked bye.
+- Results entry for the current round, with confirmation when a saved result is corrected.
+- Live standings: points, then Buchholz; equal players share a rank (`2=`).
+- Final results: the winner (or tied winners), final standings and a summary.
+- Saved automatically after every change to a human-readable **JSON** text file, with a
+  safe write (temp file, then replace, then `.bak` backup). An explicit **Save** button and
+  **Import/Export JSON** are also provided.
+
+Not included in version 1 (by design): databases/SQL, several tournaments, a global
+player database, other pairing systems, other tie-breaks, rating calculations, clocks,
+networking.
+
+## Prerequisites
+
+- Windows 10 or 11.
+- **.NET 8 SDK** (or a newer SDK, which can also build .NET 8 projects).
+- To open the solution: **Visual Studio 2022** (17.8 or later) with the
+  *.NET desktop development* workload. Visual Studio Code with the C# Dev Kit, or the
+  `dotnet` command line, also works.
+
+## Open, build and run in Visual Studio
+
+1. Open `ChessTournamentManager.sln`.
+2. In *Solution Explorer*, right-click **ChessTournamentManager.WPF** and choose
+   **Set as Startup Project**.
+3. Press **F5** (run with debugging) or **Ctrl+F5** (run without debugging).
+
+## Build and run from the command line
+
+```powershell
+dotnet build ChessTournamentManager.sln
+```
+
+```powershell
+dotnet run --project src/ChessTournamentManager.WPF
+```
+
+## Create a standalone .exe
+
+One file, `publish/ChessTournamentManager.exe` (about 68 MB), that opens the application
+with a double-click on any 64-bit Windows 10/11 PC. **.NET does not need to be installed**
+because it is included in the file.
+
+- Visual Studio: right-click **ChessTournamentManager.WPF → Publish…**, choose the
+  **SingleFileExe** profile, then click **Publish**.
+- Command line:
+
+```powershell
+dotnet publish src/ChessTournamentManager.WPF -p:PublishProfile=SingleFileExe
+```
+
+The profile is in `src/ChessTournamentManager.WPF/Properties/PublishProfiles/SingleFileExe.pubxml`.
+The exe saves its data in the same place as the normal app (see below).
+
+## Run the tests
+
+In Visual Studio: **Test → Run All Tests** (Test Explorer). From the command line:
+
+```powershell
+dotnet test ChessTournamentManager.sln
+```
+
+The tests (xUnit) cover Core and Infrastructure only. They never start the WPF user
+interface, and they use fixed, deterministic data.
+
+## Where the data is saved
+
+```
+%LOCALAPPDATA%\ChessTournamentManager\tournament.json
+```
+
+For example `C:\Users\<you>\AppData\Local\ChessTournamentManager\tournament.json`.
+The Home screen shows the full path and has an **Open data folder** button. Use
+**Export to JSON…** to save a copy anywhere (for example for the project submission)
+and **Import from JSON…** to open a file.
+
+A sample completed tournament for development is in [`Data/tournament.json`](Data/tournament.json).
+
+## Project structure
+
+```
+ChessTournamentManager.sln
+src/
+  ChessTournamentManager.Core/            domain + business rules (no WPF, no file access)
+    Enums/  Exceptions/  Interfaces/  Models/  Pairing/  Services/  Standings/
+  ChessTournamentManager.Infrastructure/  JSON storage
+    Persistence/
+  ChessTournamentManager.WPF/             user interface (MVVM)
+    Views/  ViewModels/  Services/  Converters/  Resources/
+tests/
+  ChessTournamentManager.Tests/           xUnit unit tests
+Data/                                     sample JSON file (development only)
+docs/                                     requirements, architecture, UML diagrams, rules, report materials
+```
+
+## Working as a team (Git)
+
+`main` always holds a version that builds and passes the tests. New work goes on a branch
+and comes back through a pull request.
+
+1. Get the latest code: `git checkout main` then `git pull`
+2. Create a branch: `git checkout -b feature/sql-repository` (one branch per feature or fix)
+3. Commit small steps: `git add -A` then `git commit -m "Add SqlTournamentRepository"`
+4. Before pushing, check that it builds and the tests pass: `dotnet test`
+5. Push the branch: `git push -u origin feature/sql-repository`
+6. Open a pull request on GitHub; the other team member reviews it, then it is merged into `main`.
+
+Tips:
+
+- Pull `main` often and merge it into your branch to avoid big conflicts.
+- Avoid both editing the same file at the same time; split work by layer or feature
+  (for example one person on the SQL repository in Infrastructure, the other on the UI).
+- A database version can be added as a new `ITournamentRepository` implementation, so the
+  Core and WPF code stay the same.
+- Never commit passwords or connection strings with real credentials.
+
+## Documentation
+
+| File | Content |
+|---|---|
+| [docs/requirements.md](docs/requirements.md) | Functional and non-functional requirements |
+| [docs/architecture.md](docs/architecture.md) | Layers, responsibilities, data flow, OOP concepts |
+| [docs/use-cases.md](docs/use-cases.md) | Actor and use-case descriptions |
+| [docs/use-case-diagram.md](docs/use-case-diagram.md) | Use-case diagram (Mermaid + PlantUML) |
+| [docs/class-diagram.md](docs/class-diagram.md) | Class diagram (Mermaid), matching the code |
+| [docs/pairing-and-tie-break-rules.md](docs/pairing-and-tie-break-rules.md) | Swiss pairing, byes, scoring and Buchholz |
+| [docs/report-materials.md](docs/report-materials.md) | Material for the university report and screenshots checklist |
+
+## Current limitations
+
+- The Swiss pairing is a **documented, simplified** algorithm. It is **not** a certified
+  FIDE Dutch-system implementation.
+- If no valid pairing exists without a rematch (possible near the end of a tournament with
+  few players), the round is **not** generated and a message explains why. The no-rematch
+  rule is never relaxed.
+- Only the **current** round's results can be edited. Earlier rounds are locked once the
+  next round exists, and a completed tournament is read-only.
+- Players equal on points and Buchholz share a rank. No further tie-break exists.
+- One tournament at a time. Creating or importing a tournament replaces the current one
+  (export first to keep a copy).
+- The user interface is in English only.
