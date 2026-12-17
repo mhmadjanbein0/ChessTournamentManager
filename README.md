@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="../../actions/workflows/ci.yml"><img src="https://github.com/mhmadjanbein0/SwissGrid/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-8.0-blue?logo=dotnet" alt=".NET 8.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey" alt="Windows 10/11">
@@ -176,8 +177,8 @@ src/
   SwissGrid.WPF/             User interface (WPF, MVVM)
 tests/
   SwissGrid.Tests/           xUnit test suite
-docs/                                     Requirements, architecture, pairing/tie-break rules
-Data/                                     Sample tournament file
+docs/                        Requirements, architecture, pairing/tie-break rules
+Data/                        Sample tournament file
 ```
 
 ### Documentation

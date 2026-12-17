@@ -1,8 +1,8 @@
 # Architecture (SwissGrid version 2)
 
-SwissGrid keeps the project names of version 1 (`SwissGrid.*`): only what the
-user sees was renamed (window, exe `SwissGrid.exe`, data folder). Renaming the projects
-would change every namespace without any benefit for the user.
+Version 1 was called *Chess Tournament Manager*. Since version 2.1 every project and
+namespace uses the SwissGrid name (`SwissGrid.*`), like the window, the exe
+(`SwissGrid.exe`) and the data folder.
 
 ## 1. Projects and layers
 

@@ -1,0 +1,27 @@
+# Builds the solution and runs every test on each push and pull request,
+# so a broken change shows a red cross on GitHub before it is merged.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build and run the tests
+        run: dotnet test SwissGrid.sln --configuration Release
