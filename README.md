@@ -215,7 +215,7 @@ Data/                                     Sample tournament file
 
 ## 10. Contributing
 
-SwissGrid is developed by students at the **Faculty of Engineering, Lebanese University**. Contributions are welcome — please open an issue or a pull request to discuss changes before submitting code.
+Contributions are welcome — please open an issue or a pull request to discuss changes before submitting code.
 
 ```mermaid
 flowchart LR
