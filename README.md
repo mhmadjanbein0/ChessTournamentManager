@@ -23,19 +23,7 @@
   <img src="docs/images/results.png" alt="SwissGrid results screen" width="640">
 </p>
 
-## Contents
 
-1. [About](#1-about)
-2. [Tournament workflow](#2-tournament-workflow)
-3. [Features](#3-features)
-4. [Scoring and tie-breaks](#4-scoring-and-tie-breaks)
-5. [Screenshots](#5-screenshots)
-6. [Getting started](#6-getting-started)
-7. [Architecture](#7-architecture)
-8. [Limitations](#8-limitations)
-9. [Roadmap](#9-roadmap)
-10. [Contributing](#10-contributing)
-11. [License](#11-license)
 
 ---
 
@@ -249,7 +237,3 @@ Distributed under the [MIT License](LICENSE).
 Copyright © 2026 The SwissGrid authors.
 
 ---
-
-<p align="center">
-  Developed by students of the Faculty of Engineering, Lebanese University
-</p>
