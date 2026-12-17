@@ -206,10 +206,10 @@ Data/                                     Sample tournament file
 
 ## 9. Roadmap
 
-| Version | Planned work |
-|:---:|---|
-| **2.1** | Fix for the window maximize/resize control, plus minor UI polish |
-| **3.0** | Database backend for tournaments and players, behind `ITournamentRepository` |
+| Version | Status | Work |
+|:---:|:---:|---|
+| **2.1** | Released | Optional rematches for small events, window maximize/restore fix, minor UI polish |
+| **3.0** | Planned | Database backend for tournaments and players, behind `ITournamentRepository` |
 
 ---
 
