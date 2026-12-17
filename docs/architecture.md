@@ -1,12 +1,16 @@
-# Architecture
+# Architecture (SwissGrid version 2)
+
+SwissGrid keeps the project names of version 1 (`ChessTournamentManager.*`): only what the
+user sees was renamed (window, exe `SwissGrid.exe`, data folder). Renaming the projects
+would change every namespace without any benefit for the user.
 
 ## 1. Projects and layers
 
 ```mermaid
 flowchart LR
-    WPF["ChessTournamentManager.WPF<br/>(net8.0-windows)<br/>Views + ViewModels"]
+    WPF["ChessTournamentManager.WPF<br/>(net8.0-windows)<br/>Views + ViewModels<br/>SwissGrid.exe"]
     INF["ChessTournamentManager.Infrastructure<br/>(net8.0)<br/>JSON persistence"]
-    CORE["ChessTournamentManager.Core<br/>(net8.0)<br/>Models, rules, pairing, standings"]
+    CORE["ChessTournamentManager.Core<br/>(net8.0)<br/>Models, rules, pairing,<br/>tie-breaks, statistics"]
     TST["ChessTournamentManager.Tests<br/>(net8.0, xUnit)"]
     WPF --> CORE
     WPF --> INF
@@ -18,11 +22,11 @@ flowchart LR
 | Layer | Project / folder | Responsibility | Must NOT |
 |---|---|---|---|
 | Models / Domain | `Core/Models`, `Core/Enums`, `Core/Exceptions` | Tournament, players, rounds, matches and results. Protects its own state and rules. | Know about WPF, files or JSON |
-| Business logic | `Core/Pairing`, `Core/Standings`, `Core/Services` | Swiss pairing, colour allocation, scoring and Buchholz, round generation | Know about WPF or storage |
+| Business logic | `Core/Pairing`, `Core/Standings`, `Core/Statistics`, `Core/Services` | Swiss pairing, colour allocation, scoring, the five tie-breaks (`TieBreaks`), tournament statistics, round generation | Know about WPF or storage |
 | Storage contract | `Core/Interfaces/ITournamentRepository` | A small save/load contract | Depend on any implementation |
 | Storage | `Infrastructure/Persistence` | Mapping to DTOs, JSON with `System.Text.Json`, safe writes, validation on load | Contain tournament rules (it calls `Tournament.Restore`) |
-| ViewModels | `WPF/ViewModels`, `WPF/Services` | Screen state, commands, navigation, confirmations, auto-save | Contain pairing or scoring algorithms |
-| Views | `WPF/Views`, `WPF/Resources` | XAML layout and styles | Contain business logic (code-behind is only `InitializeComponent`, plus one window-closing hook) |
+| ViewModels | `WPF/ViewModels`, `WPF/Services` | Screen state, commands, navigation, confirmations, auto-save, printing (`PrintService`), name and logo (`AppBranding`) | Contain pairing or scoring algorithms |
+| Views | `WPF/Views`, `WPF/Resources`, `WPF/Assets` | XAML layout, one shared style sheet (`Styles.xaml`), the logo | Contain business logic (code-behind is only `InitializeComponent`, plus the window-closing hook and the keyboard shortcuts of the results table) |
 
 **Target framework.** The application targets `net8.0-windows`, as the specification
 requires. The development machine had only the .NET 10 SDK, plus the .NET 8 runtime, and
@@ -38,7 +42,15 @@ which is part of .NET. The test project uses xUnit, `xunit.runner.visualstudio` 
 `App.OnStartup` (`WPF/App.xaml.cs`) is the only place that chooses the concrete classes:
 
 ```csharp
-ITournamentRepository repository = new JsonTournamentRepository(JsonTournamentRepository.DefaultFilePath);
+// "SwissGrid.exe --data <file>" opens another data file; otherwise the default one is used,
+// and a file saved by version 1 is copied over on the first start.
+string dataFile = GetDataFileArgument(e.Args) ?? JsonTournamentRepository.DefaultFilePath;
+if (dataFile == JsonTournamentRepository.DefaultFilePath)
+{
+    JsonTournamentRepository.TryImportLegacyFile(dataFile, JsonTournamentRepository.LegacyFilePath);
+}
+
+ITournamentRepository repository = new JsonTournamentRepository(dataFile);
 PairingStrategy pairingStrategy = new SwissPairingStrategy();
 var tournamentService = new TournamentService(pairingStrategy);
 var session = new TournamentSession(repository, path => new JsonTournamentRepository(path),
@@ -51,8 +63,9 @@ and change one line here. The tournament rules would not change.
 
 ## 3. MVVM structure
 
-- `MainWindow` shows a sidebar, a header, a status bar and a `ContentControl` bound to
-  `MainViewModel.CurrentPage`. Implicit `DataTemplate`s map each page view model to its
+- `MainWindow` shows a white sidebar (logo, menu with icons, Save button, Lebanese
+  University credit, version), a header (tournament name, details with icons, status chip),
+  a status bar and a `ContentControl` bound to `MainViewModel.CurrentPage`. Implicit `DataTemplate`s map each page view model to its
   `UserControl`.
 - Every page view model derives from `PageViewModel`, which derives from `ViewModelBase`
   (`INotifyPropertyChanged`). Each page states its `Title`, its `Kind` and whether it
@@ -65,6 +78,10 @@ and change one line here. The tournament rules would not change.
   `TournamentChanged`, which makes all pages refresh.
 - `IDialogService` and `DialogService` wrap `MessageBox` and the file dialogs, so the view
   models never create windows.
+- Subtitles under the page titles are lists of `MetaItem(Icon, Text)` drawn by one shared
+  style (`MetaRow`), so every page looks the same. Round selectors are lists of `RoundTab`.
+- All colours come from the logo (navy `#1C2C4C`, red `#D8242C`) and are defined once at the
+  top of `Styles.xaml`.
 
 | Screen (spec §9) | View | ViewModel |
 |---|---|---|
@@ -105,16 +122,30 @@ sequenceDiagram
 
 ### Entering results
 
-`ResultsViewModel` keeps the user's choices in `ResultEntryRowViewModel.SelectedResult`.
-When the user clicks *Save results*, it checks every change first. It rejects attempts to
-remove a saved result and asks for confirmation before corrections. Then it calls
+`ResultsViewModel` shows one tab per round and keeps the user's choices in
+`ResultEntryRowViewModel.SelectedResult` (chosen in the list or with a key: 1, 5, 0, +, -,
+*). When the user clicks *Save results*, it checks every change first. It rejects attempts
+to remove a saved result. For an earlier round, or when a saved result is changed, it lists
+the corrections as "old → new" and asks for confirmation. Then it calls
 `Tournament.RecordResult` for each board and saves. The standings are recalculated from the
-results every time, so they are always up to date.
+results every time, so a correction immediately updates points and tie-breaks; the
+pairings of later rounds are not changed.
+
+### Calculating the standings
+
+`StandingsCalculator` rebuilds every player's history (`TournamentParticipant`) from the
+matches, computes the tie-breaks with the static `TieBreaks` class (Buchholz Cut-1,
+Buchholz, Sonneborn-Berger; an unplayed round counts as a game against an opponent with
+the player's own score, FIDE 2023), then sorts by points and the tie-break chain. Direct
+encounter is computed only inside a group of players still equal, and only if all of them
+met each other. If first place is still shared after the tournament is completed, the
+arbiter's play-off winner (`Tournament.PlayoffWinnerId`) is ranked first. The full rules
+are in [pairing-and-tie-break-rules.md](pairing-and-tie-break-rules.md).
 
 ### Saving and loading
 
 - **Save:** `TournamentMapper.ToDto` builds DTOs, which are serialised with
-  `System.Text.Json` (indented, enums as text, `SchemaVersion = 1`). The JSON is written
+  `System.Text.Json` (indented, enums as text, `SchemaVersion = 2`). The JSON is written
   to `tournament.json.tmp`, and then `File.Replace` swaps it in, keeping the previous file
   as `tournament.json.bak`.
 - **Load:** the file is read and deserialised (`JsonException` becomes a friendly message),
@@ -122,6 +153,9 @@ results every time, so they are always up to date.
   `Tournament.Restore`, which replays the data through the normal domain methods: adding
   players, starting, adding rounds and completing. This means a corrupted or hand-edited
   file is rejected with a clear `TournamentStorageException`.
+- **Format 1 files** (version 1) still load: the new fields (`FideId`, `JoinedRound`,
+  `WithdrawnAfterRound`, `PlayoffWinnerId`) are missing, so they take their default
+  values. The next save writes format 2.
 
 ## 5. Where the OOP concepts appear
 
@@ -129,26 +163,46 @@ results every time, so they are always up to date.
 |---|---|---|
 | **Encapsulation** | `Tournament` (private lists exposed as `IReadOnlyList`, private setters, state checks in every method), `Player.Update` (validation), `Match.SetResult`, `Round` (validated in its constructor) | Code outside these classes cannot put the tournament into an invalid state, for example by adding a player after the start, repeating a pairing or giving a bye a result. |
 | **Inheritance** | `SwissPairingStrategy : PairingStrategy`; `PairingFailedException : TournamentRuleException : Exception`; `PageViewModel : ViewModelBase`, and each page `: PageViewModel` | Each is a real "is-a" relationship: Swiss *is a* pairing strategy, a pairing failure *is a* rule violation, and each screen *is a* page. Domain entities (Player, Match, …) have **no** artificial subclasses. |
-| **Polymorphism** | `TournamentService` holds a `PairingStrategy` and calls `GeneratePairings`, which calls the **abstract** `CreatePairings` that Swiss overrides. The pages are also used through `PageViewModel` (`Refresh`, `IsAvailable`). | The workflow does not know which pairing system it uses, so another system could be added without changing `TournamentService`. Version 1 registers only `SwissPairingStrategy`. |
+| **Polymorphism** | `TournamentService` holds a `PairingStrategy` and calls `GeneratePairings`, which calls the **abstract** `CreatePairings` that Swiss overrides. The pages are also used through `PageViewModel` (`Refresh`, `IsAvailable`, `Icon`). | The workflow does not know which pairing system it uses. SwissGrid deliberately registers only `SwissPairingStrategy`: it is a Swiss-only program, but the design would still allow another system. |
 | **Abstraction / interfaces** | `ITournamentRepository` (implemented by `JsonTournamentRepository`), `IDialogService`, the abstract `PairingStrategy` | Storage can change (for example to SQL), and the view models do not depend on concrete windows. |
 | **Composition** | `Tournament` owns `Player`s and `Round`s; `Round` owns `Match`es; `TournamentSession` holds the services | This mirrors the real world: a round cannot exist outside its tournament. |
 | **Template method** (design pattern) | `PairingStrategy.GeneratePairings` checks the state, calls `CreatePairings` and verifies the answer | Every future strategy is automatically protected against invalid pairings. |
 
-## 6. Version 1 design decisions
+## 6. Design decisions
 
-1. **Editing earlier results is prevented.** Only the current (latest) round can be
-   edited. The other option, invalidating and regenerating later rounds, is riskier and
-   was not chosen.
-2. **Completing the tournament is an explicit action.** The user can still correct the last
-   round before closing the tournament, after which everything is read-only.
+Version 2 changed decisions 1, 5 and 8 of version 1 and added decisions 9 to 14.
+
+1. **Any earlier result can be corrected while the tournament runs** (changed in v2). The
+   points and tie-breaks are recalculated; the later pairings are kept, as in
+   Swiss-Manager, because they were correct with the information known at the time.
+   Regenerating later rounds would undo games that were already played.
+2. **Completing the tournament is an explicit action.** The arbiter can still correct
+   results before closing the tournament, after which everything is read-only (except the
+   play-off decision, decision 12).
 3. **Round status is calculated** from the matches (Pending, InProgress or Completed), not stored.
 4. **`TournamentParticipant` is rebuilt** from the matches whenever it is needed and is
    never saved, so it cannot disagree with the results.
 5. **Duplicate policy.** Player IDs are generated (highest ID + 1) and are unique. Full names
-   must be unique, ignoring case and surrounding spaces.
+   must be unique, ignoring case and surrounding spaces. A FIDE ID is optional, but when
+   given it must be unique too.
 6. **Minimum players = rounds + 1** (at least 2). Without this, the rules (no rematch, one
    bye per player) could not hold for every round.
 7. **Auto-save after each change**, plus an explicit Save button. If a save fails, the window
    asks for confirmation before closing.
-8. **Data location:** `%LOCALAPPDATA%\ChessTournamentManager\tournament.json`, a folder of
-   the current user that is always writable.
+8. **Data location:** `%LOCALAPPDATA%\SwissGrid\tournament.json`, a folder of the current
+   user that is always writable. The version-1 file is copied there once, and `--data <file>`
+   opens another file.
+9. **Swiss only, local tournaments.** SwissGrid targets club, school and university events
+   of about 20–30 players. Other pairing systems are out of scope on purpose.
+10. **Fixed tie-break chain:** Buchholz Cut-1 → Buchholz → Sonneborn-Berger → Direct
+    encounter → Wins. It is not configurable, so every tournament is ranked the same way
+    and the arbiter has nothing to set up.
+11. **Unplayed rounds** (bye, forfeit, absence) count, for the tie-breaks, as a game against
+    an opponent with the player's own score (FIDE tie-break regulations 2023).
+12. **One winner.** If first place is still shared after every tie-break, the arbiter
+    records the winner of a play-off; this is the only change allowed after completion.
+13. **Withdrawal instead of deletion after the start.** A player who leaves keeps their
+    games (their opponents' tie-breaks depend on them); only a late entry who was never
+    paired can be deleted.
+14. **No database yet.** JSON is kept for version 2; SQL can replace it later behind
+    `ITournamentRepository` without changing the rules.
