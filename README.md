@@ -1,139 +1,200 @@
 <p align="center">
-  <img src="src/ChessTournamentManager.WPF/Assets/swissgrid.png" alt="SwissGrid logo" width="140">
+  <img src="src/ChessTournamentManager.WPF/Assets/swissgrid.png" alt="SwissGrid logo" width="160">
 </p>
 
 <h1 align="center">SwissGrid</h1>
 
 <p align="center">
-  <strong>Swiss-system manager for local chess tournaments</strong><br>
-  A Windows desktop app for running club, school and university tournaments.
+  <strong>Swiss-system tournament manager for local chess events</strong><br>
+  A Windows desktop application for running club, school, and university tournaments.
 </p>
 
 <p align="center">
-  <a href="https://github.com/orgs/bran-org/repositories?tab=repositories&q=chess">
-    <img src="https://img.shields.io/badge/platform-Windows-blue?logo=windows">
-  </a>
-  <a href="https://dotnet.microsoft.com/">
-    <img src="https://img.shields.io/badge/.NET-8.0-blue?logo=dotnet">
-  </a>
-  <a href="https://opensource.org/licenses/MIT">
-    <img src="https://img.shields.io/badge/license-MIT-green">
-  </a>
-  <a href="../../releases/latest">
-    <img src="https://img.shields.io/github/v/release/bran-org/chess?label=latest&include_prereleases&sort=semver">
-  </a>
+  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-8.0-blue?logo=dotnet" alt=".NET 8.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey" alt="Windows 10/11">
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>⬇ Download SwissGrid.exe (latest)</b></a>
+  <a href="../../releases/latest"><b>Download SwissGrid.exe (latest release)</b></a>
 </p>
+
+<p align="center">
+  <img src="docs/images/results.png" alt="SwissGrid results screen" width="640">
+</p>
+
+## Contents
+
+1. [About](#1-about)
+2. [Tournament workflow](#2-tournament-workflow)
+3. [Features](#3-features)
+4. [Scoring and tie-breaks](#4-scoring-and-tie-breaks)
+5. [Screenshots](#5-screenshots)
+6. [Getting started](#6-getting-started)
+7. [Architecture](#7-architecture)
+8. [Limitations](#8-limitations)
+9. [Roadmap](#9-roadmap)
+10. [Contributing](#10-contributing)
+11. [License](#11-license)
 
 ---
 
-## About
+## 1. About
 
-SwissGrid is made for club, school and university tournaments of about 20–30 players.
-The arbiter registers the players, SwissGrid pairs each round, the arbiter enters the
-results, and the standings update live until there is one winner.
+SwissGrid manages Swiss-system chess events of roughly **20–30 players**. The arbiter registers the players, SwissGrid pairs each round, results are entered as they come in, and standings update live until a winner emerges.
 
-**SwissGrid** is a Windows desktop application built with **C#**, **WPF** and **MVVM**.
-Tournament rules (pairing, scoring, tie-breaks) are fully separated from the interface and
-storage, so the same engine can later move from JSON to a database without changing any rule.
+| | |
+|---|---|
+| **Language** | C# |
+| **Interface** | WPF (MVVM) |
+| **Runtime** | .NET 8 |
+| **Storage** | JSON |
+| **Tests** | xUnit |
+| **Event size** | ~20–30 players |
+| **Install** | Single `.exe`, no dependencies |
 
-![SwissGrid dashboard](docs/images/dashboard.png)
+> [!TIP]
+> The tournament engine (pairing, scoring, tie-breaks) is fully decoupled from the interface and storage layers. JSON storage can be replaced with a database backend without touching any rule logic — see [Architecture](#7-architecture).
 
-## Features
+---
 
-- **Swiss pairings:** score groups, no rematches, balanced colours, boards numbered from 1,
-  one bye per player, never a player twice in a round.
-- **Fast result entry:** type `1`, `5` or `0` for 1-0, ½-½ and 0-1; `+`, `-` and `*`
-  for forfeits.
-- **Corrections:** fix a wrong result in any earlier round; the standings recalculate
-  instantly. Later pairings are kept intact.
-- **Players:** optional FIDE ID, late entries, withdrawals, and validation (unique names,
-  rating range, date of birth).
-- **Tie-breaks:** Buchholz Cut-1 → Buchholz → Sonneborn-Berger → Direct encounter → Wins.
-  If first place is still shared, the arbiter records the play-off winner.
-- **Dashboard:** players, average rating, games played and left, results split, byes,
-  forfeits and late entries.
-- **Printing:** pairings and standings, on paper or as PDF.
-- **Saved automatically** to a readable JSON file (`%LOCALAPPDATA%\SwissGrid\tournament.json`),
-  with explicit Save, Export and Import.
+## 2. Tournament workflow
 
-<table>
-  <tr>
-    <td><b>Results</b></td>
-    <td><b>Standings</b></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/results.png" alt="Results screen" width="300"></td>
-    <td><img src="docs/images/standings.png" alt="Standings screen" width="300"></td>
-  </tr>
-</table>
+```mermaid
+flowchart LR
+    A["Create tournament"] --> B["Register players"]
+    B --> C["Pair round"]
+    C --> D["Enter results"]
+    D --> E["View standings"]
+    E --> F{"More rounds?"}
+    F -- Yes --> C
+    F -- No --> G["Winner"]
+```
 
-## Download and run
+Standings can be printed at any point, earlier results corrected without disturbing later pairings, and a play-off winner recorded if first place is shared.
+
+---
+
+## 3. Features
+
+| Area | What you get |
+|---|---|
+| **Pairing** | Score-group Swiss pairing, balanced White/Black colours, boards numbered from 1 |
+| **Rematches and byes** | No rematches by default (optional for very small events); automatic bye for odd player counts, one per player |
+| **Results** | Fast keyboard entry; any earlier result can be corrected without disturbing later pairings |
+| **Players** | Optional FIDE ID, rating, nationality, date of birth; supports late entries and withdrawals |
+| **Validation** | Unique names, unique FIDE IDs, realistic rating range; details editable until the event is complete |
+| **Dashboard** | Player count, average rating, games played/remaining, win/draw/loss/forfeit split, byes, late entries |
+| **Reporting** | Print pairings and standings to paper or PDF |
+| **Storage** | Auto-save to human-readable JSON, with explicit Save, Export, and Import |
+
+### Result entry keys
+
+| Key | Result |
+|:---:|---|
+| `1` | 1–0 |
+| `5` | ½–½ |
+| `0` | 0–1 |
+| `+` `-` `*` | Forfeits |
+
+---
+
+## 4. Scoring and tie-breaks
+
+Players level on points are separated in this order:
+
+```mermaid
+flowchart LR
+    A["Buchholz Cut-1"] --> B["Buchholz"] --> C["Sonneborn-Berger"] --> D["Direct encounter"] --> E["Wins"] --> F["Play-off<br/>(1st place only)"]
+```
+
+For a player whose opponents finished with final scores **s₁, s₂, …, sₙ**:
+
+| Tie-break | Definition |
+|---|---|
+| **Buchholz** | Sum of all opponents' final scores: `s₁ + s₂ + … + sₙ` |
+| **Buchholz Cut-1** | Buchholz total with the lowest opponent score discarded: `(s₁ + s₂ + … + sₙ) − min(sᵢ)` |
+| **Sonneborn-Berger** | Each opponent's score weighted by the result against them: `Σ (rᵢ × sᵢ)`, where `rᵢ = 1` for a win, `½` for a draw, `0` for a loss |
+
+> [!NOTE]
+> These are the standard definitions. For the exact rules, including how byes and forfeits are handled, see [Pairing and tie-break rules](docs/pairing-and-tie-break-rules.md).
+
+---
+
+## 5. Screenshots
+
+| Results | Standings |
+|:---:|:---:|
+| <img src="docs/images/results.png" alt="Results screen" width="320"> | <img src="docs/images/standings.png" alt="Standings screen" width="320"> |
+
+---
+
+## 6. Getting started
+
+### Option A — Pre-built executable
 
 1. Download `SwissGrid.exe` from the [latest release](../../releases/latest).
-2. Double-click it. Nothing else needs to be installed (Windows 10 or 11, 64-bit).
+2. Double-click it. No installation or additional software is required (Windows 10 or 11, 64-bit).
 
-Windows may show a SmartScreen warning because the file is not signed: click
-**More info → Run anyway**.
+> [!WARNING]
+> Windows SmartScreen may flag the file because it isn't code-signed. Select **More info → Run anyway** to proceed.
 
-The tournament is saved in `%LOCALAPPDATA%\SwissGrid\tournament.json`. To keep a copy or
-move it to another PC, use **Export** and **Import** on the Home page.
+Tournament data is saved to `%LOCALAPPDATA%\SwissGrid\tournament.json`. Use **Export** and **Import** on the Home page to back up a tournament or move it to another machine.
 
-## Build from source
+### Option B — Build from source
 
 **Requirements**
 
 - Windows 10 or 11 (64-bit)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or newer[.NET 10]
-- Optionally Visual Studio 2022 with the **.NET desktop development** workload
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or later
+- (Optional) Visual Studio 2022 with the **.NET desktop development** workload
 
-**Build**
+| Task | Command |
+|---|---|
+| Build | `dotnet build ChessTournamentManager.sln` |
+| Run | `dotnet run --project src/ChessTournamentManager.WPF` |
+| Test | `dotnet test ChessTournamentManager.sln` |
+| Publish (single-file) | `dotnet publish src/ChessTournamentManager.WPF -p:PublishProfile=SingleFileExe` |
 
-```powershell
-dotnet build ChessTournamentManager.sln
+### Release pipeline
+
+```mermaid
+flowchart LR
+    A["Push tag<br/>e.g. v2.1.0"] --> B["GitHub Actions<br/>runs tests"] --> C["Publish release<br/>with executable"]
 ```
 
-**Run**
+---
 
-```powershell
-dotnet run --project src/ChessTournamentManager.WPF
+## 7. Architecture
+
+```mermaid
+flowchart TB
+    UI["WPF<br/>MVVM views, printing, dialogs"]
+    CORE["Core<br/>Models: Tournament, Player, Round, Match<br/>Swiss pairing, standings, tie-breaks, services<br/>ITournamentRepository"]
+    INFRA["Infrastructure<br/>JSON persistence (System.Text.Json)"]
+    FILE[("tournament.json")]
+
+    UI -- uses --> CORE
+    INFRA -- "implements ITournamentRepository" --> CORE
+    INFRA -- "reads / writes" --> FILE
 ```
 
-**Test**
+### Project structure
 
-```powershell
-dotnet test ChessTournamentManager.sln
-```
-
-**Publish a single-file executable**
-
-```powershell
-dotnet publish src/ChessTournamentManager.WPF -p:PublishProfile=SingleFileExe
-```
-
-Pushing a tag such as `v2.1.0` runs the tests on GitHub Actions and publishes a release
-with the executable attached.
-
-## Project structure
-
-```
+```text
 src/
-  ChessTournamentManager.Core/            rules: tournament, Swiss pairing, tie-breaks
+  ChessTournamentManager.Core/            Domain models, Swiss pairing, tie-breaks, standings
   ChessTournamentManager.Infrastructure/  JSON storage (System.Text.Json)
-  ChessTournamentManager.WPF/             user interface (MVVM)
+  ChessTournamentManager.WPF/             User interface (WPF, MVVM)
 tests/
-  ChessTournamentManager.Tests/           100 xUnit tests
-docs/                                     requirements, architecture, UML, rules
-Data/                                     sample tournament file
+  ChessTournamentManager.Tests/           xUnit test suite
+docs/                                     Requirements, architecture, pairing/tie-break rules
+Data/                                     Sample tournament file
 ```
 
-The rules don't depend on the interface or on the storage, so JSON can be replaced by a
-database without changing them.
+### Documentation
 
-| Documentation | Description |
+| Document | Description |
 |---|---|
 | [Architecture and design patterns](docs/architecture.md) | Layered design, MVVM, OOP concepts, design patterns |
 | [Pairing and tie-break rules](docs/pairing-and-tie-break-rules.md) | Swiss pairing and tie-break algorithms |
@@ -142,41 +203,53 @@ database without changing them.
 | [Use-case diagram](docs/use-case-diagram.md) | Use-case diagram |
 | [Class diagram](docs/class-diagram.md) | Class diagram |
 
-## Limitations
+---
 
-- The Swiss pairing is a documented, simplified algorithm, not a certified FIDE
-  Dutch-system implementation.
+## 8. Limitations
+
+> [!IMPORTANT]
+> The Swiss pairing logic is a documented, simplified algorithm — it is **not** a certified FIDE Dutch-system implementation.
+
 - If no pairing is possible without a rematch, the round is not generated.
-- Correcting an earlier result doesn't change the pairings of later rounds.
-- One tournament at a time. The interface is in English.
+- Correcting an earlier result does not affect the pairings of later rounds.
+- Supports one tournament at a time; the interface is English-only.
 
-## Roadmap
+---
+
+## 9. Roadmap
 
 | Version | Planned work |
-|---|---|
-| **2.1** | Fixes for the window's maximize/resize button and small design details |
-| **3.0** | A database backend for tournaments and players (behind `ITournamentRepository`) |
+|:---:|---|
+| **2.1** | Fix for the window maximize/resize control, plus minor UI polish |
+| **3.0** | Database backend for tournaments and players, behind `ITournamentRepository` |
 
-## Contributing
+---
 
-SwissGrid is developed by students of the **Faculty of Engineering, Lebanese University**.
-Contributions are welcome — please open an issue or a pull request to discuss changes before
-submitting code.
+## 10. Contributing
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -m "Add your feature"`)
-4. Push to the branch (`git push origin feature/your-feature`)
-5. Open a pull request
+SwissGrid is developed by students at the **Faculty of Engineering, Lebanese University**. Contributions are welcome — please open an issue or a pull request to discuss changes before submitting code.
 
-## License
+```mermaid
+flowchart LR
+    A["Fork"] --> B["Create branch"] --> C["Commit"] --> D["Push"] --> E["Pull request"]
+```
+
+```bash
+git checkout -b feature/your-feature
+git commit -m "Add your feature"
+git push origin feature/your-feature
+```
+
+---
+
+## 11. License
 
 Distributed under the [MIT License](LICENSE).
 
-Copyright (c) 2026 The SwissGrid authors.
+Copyright © 2026 The SwissGrid authors.
 
 ---
 
 <p align="center">
-  Made with ❤️ by students of the Faculty of Engineering, Lebanese University
+  Developed by students of the Faculty of Engineering, Lebanese University
 </p>
