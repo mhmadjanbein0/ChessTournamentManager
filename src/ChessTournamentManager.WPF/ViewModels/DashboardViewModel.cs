@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Input;
 using ChessTournamentManager.Core.Enums;
 using ChessTournamentManager.Core.Models;
@@ -59,9 +60,25 @@ public class DashboardViewModel : PageViewModel
 
     public string PlayersText => Stats == null ? string.Empty : $"{Stats.ActivePlayerCount}";
 
-    public string PlayersNote => Stats == null
-        ? string.Empty
-        : $"{Stats.WithdrawnCount} withdrawn · FIDE ID: {Stats.PlayersWithFideId} of {Stats.PlayerCount}";
+    public string PlayersNote
+    {
+        get
+        {
+            if (Stats == null)
+            {
+                return string.Empty;
+            }
+
+            var parts = new List<string>();
+            if (Stats.WithdrawnCount > 0)
+            {
+                parts.Add($"{Stats.WithdrawnCount} withdrawn");
+            }
+
+            parts.Add(Stats.PlayersWithFideId == 0 ? "No FIDE IDs" : $"{Stats.PlayersWithFideId} with FIDE ID");
+            return string.Join(" · ", parts);
+        }
+    }
 
     /// <summary>Statistics of the open tournament, recalculated on every refresh.</summary>
     public TournamentStatistics? Stats { get; private set; }
@@ -70,7 +87,7 @@ public class DashboardViewModel : PageViewModel
 
     public string RatingRangeText => Stats?.HighestRating == null
         ? "No rated player"
-        : $"{Stats.LowestRating} – {Stats.HighestRating} ({Stats.RatedPlayerCount} rated)";
+        : $"{Stats.LowestRating} – {Stats.HighestRating} · {Stats.RatedPlayerCount} rated";
 
     public string FideIdText => Stats == null ? string.Empty : $"{Stats.PlayersWithFideId} of {Stats.PlayerCount}";
 
@@ -78,11 +95,66 @@ public class DashboardViewModel : PageViewModel
 
     public string GamesLeftText => Stats == null ? string.Empty : $"{Stats.GamesWaiting + Stats.GamesNotPairedYet}";
 
-    public string GamesLeftDetails => Stats == null
-        ? string.Empty
-        : $"{Stats.GamesWaiting} waiting for a result, about {Stats.GamesNotPairedYet} in rounds not paired yet";
+    public string GamesLeftDetails
+    {
+        get
+        {
+            if (Stats == null)
+            {
+                return string.Empty;
+            }
 
-    public string RoundsLeftText => Stats == null ? string.Empty : $"{Stats.RoundsRemaining}";
+            if (Stats.GamesWaiting + Stats.GamesNotPairedYet == 0)
+            {
+                return "All games played";
+            }
+
+            var parts = new List<string>();
+            if (Stats.GamesWaiting > 0)
+            {
+                parts.Add($"{Stats.GamesWaiting} in play");
+            }
+
+            if (Stats.GamesNotPairedYet > 0)
+            {
+                parts.Add($"{Stats.GamesNotPairedYet} to pair");
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public string GamesPlayedNote => Stats == null || Stats.GamesFinished == 0
+        ? "No result yet"
+        : $"{RoundHelpers.Count(Stats.RoundsCompleted, "round")} complete";
+
+    public string RoundsLeftText => Stats == null
+        ? string.Empty
+        : IsCompleted ? "Tournament finished"
+        : Stats.RoundsRemaining == 0 ? "Last round in play"
+        : $"{RoundHelpers.Count(Stats.RoundsRemaining, "round")} left";
+
+    // Results card: a bar split into White wins, draws and Black wins.
+    public bool HasGameResults => Stats != null && Stats.WhiteWins + Stats.Draws + Stats.BlackWins > 0;
+
+    public GridLength WhiteWinsWidth => new(Stats?.WhiteWins ?? 0, GridUnitType.Star);
+
+    public GridLength DrawsWidth => new(Stats?.Draws ?? 0, GridUnitType.Star);
+
+    public GridLength BlackWinsWidth => new(Stats?.BlackWins ?? 0, GridUnitType.Star);
+
+    public string WhiteWinsText => $"{Stats?.WhiteWinPercent ?? 0:0}%";
+
+    public string DrawsText => $"{Stats?.DrawPercent ?? 0:0}%";
+
+    public string BlackWinsText => $"{Stats?.BlackWinPercent ?? 0:0}%";
+
+    // Special cases card: three small counters.
+    public int ByeCount => Stats?.Byes ?? 0;
+
+    public int ForfeitCount => Stats?.Forfeits ?? 0;
+
+    public int LateEntryCount => Stats?.LateEntryCount ?? 0;
 
     public string ResultsSplitText => Stats == null || Stats.WhiteWins + Stats.Draws + Stats.BlackWins == 0
         ? "No game finished yet"
@@ -145,22 +217,22 @@ public class DashboardViewModel : PageViewModel
                 case TournamentStatus.Setup:
                     IReadOnlyList<string> problems = Tournament.GetStartProblems();
                     return problems.Count == 0
-                        ? "Ready to start. Players and settings are locked once the tournament starts."
-                        : "Before starting: " + string.Join(" ", problems);
+                        ? "Ready to start."
+                        : string.Join(" ", problems);
 
                 case TournamentStatus.InProgress:
                     if (Tournament.CanComplete)
                     {
-                        return "All rounds are played. Finish the tournament to publish the final standings.";
+                        return "All rounds played: ready to finish.";
                     }
 
-                    string? problem = Tournament.GetNextRoundProblem();
-                    return problem == null
-                        ? $"Generate round {Tournament.NextRoundNumber}."
-                        : problem + " Enter the missing results first.";
+                    // An unfinished round is already shown by the card title and progress bar.
+                    return Tournament.CurrentRound?.IsComplete == false
+                        ? string.Empty
+                        : Tournament.GetNextRoundProblem() ?? string.Empty;
 
                 default:
-                    return "The tournament is finished. See Final Results.";
+                    return "Tournament finished.";
             }
         }
     }

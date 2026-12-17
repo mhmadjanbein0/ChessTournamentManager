@@ -28,11 +28,7 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Results" Style="{StaticResource PageTitle}" />
-            <TextBlock Margin="0,0,0,10">
-                <Run Text="{Binding RoundTitle, Mode=OneWay}" FontWeight="SemiBold" />
-                <Run Text="  ·  " Foreground="{StaticResource MutedTextBrush}" />
-                <Run Text="{Binding ProgressText, Mode=OneWay}" Foreground="{StaticResource MutedTextBrush}" />
-            </TextBlock>
+            <ItemsControl ItemsSource="{Binding ProgressText}" Style="{StaticResource MetaRow}" Margin="0,2,0,10" />
 
             <ListBox ItemsSource="{Binding Rounds}" SelectedItem="{Binding SelectedRound}" Style="{StaticResource RoundTabs}" />
 
@@ -51,8 +47,6 @@
         </StackPanel>
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <TextBlock DockPanel.Dock="Right" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center"
-                       Text="Keys: 1 = 1-0 · 5 = ½-½ · 0 = 0-1 · + = +/- · - = -/+ · * = -/-" />
             <WrapPanel>
                 <Button Content="Save results" Style="{StaticResource PrimaryButton}" Command="{Binding SaveResultsCommand}" />
                 <Button Content="Discard changes" Style="{StaticResource SecondaryButton}" Command="{Binding DiscardChangesCommand}" />
@@ -79,9 +73,10 @@
                         <TextBlock Grid.Column="0" Text="Bo." Style="{StaticResource HeaderText}" />
                         <TextBlock Grid.Column="1" Text="White" Style="{StaticResource HeaderText}" />
                         <TextBlock Grid.Column="2" Text="Rtg" Style="{StaticResource HeaderText}" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="Pts" Style="{StaticResource HeaderText}" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="Result" Style="{StaticResource HeaderText}" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="5" Text="Pts" Style="{StaticResource HeaderText}" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="Pts" Style="{StaticResource HeaderText}" HorizontalAlignment="Center" ToolTip="Points before this round" />
+                        <TextBlock Grid.Column="4" Text="Result" Style="{StaticResource HeaderText}" HorizontalAlignment="Center"
+                                   ToolTip="Keyboard: 1 = 1-0, 5 = ½-½, 0 = 0-1, + = +/-, - = -/+, * = -/-" />
+                        <TextBlock Grid.Column="5" Text="Pts" Style="{StaticResource HeaderText}" HorizontalAlignment="Center" ToolTip="Points before this round" />
                         <TextBlock Grid.Column="6" Text="Black" Style="{StaticResource HeaderText}" Margin="8,0,0,0" />
                         <TextBlock Grid.Column="7" Text="Rtg" Style="{StaticResource HeaderText}" HorizontalAlignment="Center" />
                     </Grid>
@@ -113,6 +108,7 @@
                                                   SelectedValuePath="Value"
                                                   SelectedValue="{Binding SelectedResult}"
                                                   PreviewTextInput="OnResultTextInput"
+                                                  ToolTip="Keyboard: 1 = 1-0, 5 = ½-½, 0 = 0-1, + = +/-, - = -/+, * = -/-"
                                                   AutomationProperties.Name="{Binding BoardNumber, StringFormat=Result of board {0}}"
                                                   IsEnabled="{Binding DataContext.IsEditable, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                   Visibility="{Binding IsGame, Converter={StaticResource BoolToVisibility}}" />

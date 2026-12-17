@@ -50,19 +50,25 @@ public class PairingsViewModel : PageViewModel
         }
     }
 
-    public string RoundInfo
+    public IReadOnlyList<MetaItem> RoundInfo
     {
         get
         {
             Round? round = SelectedRound;
             if (round == null)
             {
-                return string.Empty;
+                return Array.Empty<MetaItem>();
             }
 
             int games = round.Matches.Count(m => !m.IsBye);
-            string status = round.IsComplete ? "complete" : $"{round.MissingResultCount} result(s) missing";
-            return $"Round {round.Number} of {Tournament!.NumberOfRounds}: {games} games, {status}";
+            return new[]
+            {
+                new MetaItem(MetaItem.Rounds, $"Round {round.Number} of {Tournament!.NumberOfRounds}"),
+                new MetaItem(MetaItem.Games, RoundHelpers.Count(games, "game")),
+                round.IsComplete
+                    ? new MetaItem(MetaItem.Done, "All results in")
+                    : new MetaItem(MetaItem.Waiting, $"{round.MissingResultCount} of {games} results missing")
+            };
         }
     }
 

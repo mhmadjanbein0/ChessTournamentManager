@@ -75,27 +75,30 @@ public class ResultsViewModel : PageViewModel
         ? "No round yet"
         : $"Round {Round.Number} of {Tournament!.NumberOfRounds}";
 
-    public string ProgressText
+    public IReadOnlyList<MetaItem> ProgressText
     {
         get
         {
             if (Round == null)
             {
-                return string.Empty;
+                return Array.Empty<MetaItem>();
             }
 
             int games = Round.Matches.Count(m => !m.IsBye);
             int done = Round.Matches.Count(m => !m.IsBye && m.HasResult);
-            string text = $"{done} of {games} game result(s) saved.";
-            return Round.IsComplete ? text + " The round is complete." : text;
+            return new[]
+            {
+                new MetaItem(MetaItem.Rounds, RoundTitle),
+                Round.IsComplete
+                    ? new MetaItem(MetaItem.Done, $"All {games} results in")
+                    : new MetaItem(MetaItem.Waiting, $"{done} of {games} results entered")
+            };
         }
     }
 
-    public string LockedText => "The tournament is completed: results are read-only.";
+    public string LockedText => "Tournament finished: results are read-only.";
 
-    public string OlderRoundText =>
-        "This is an earlier round. You can correct a wrong result here: points and tie-breaks are recalculated, " +
-        "but the pairings of the later rounds stay as they are.";
+    public string OlderRoundText => "Earlier round: corrections update the standings, later pairings stay the same.";
 
     private Round? Round => Tournament?.Rounds.FirstOrDefault(r => r.Number == _selectedRoundNumber);
 

@@ -113,7 +113,7 @@ public class HomeViewModel : PageViewModel
         try
         {
             Session.Open(Session.LoadSaved());
-            Session.StatusMessage = $"Tournament loaded from {DataFilePath}.";
+            Session.StatusMessage = $"Tournament loaded from {Path.GetFileName(DataFilePath)}.";
             Navigate(PageKind.Dashboard);
         }
         catch (TournamentStorageException ex)
@@ -169,7 +169,7 @@ public class HomeViewModel : PageViewModel
         try
         {
             Session.ExportTo(path);
-            Session.StatusMessage = $"Tournament exported to {path}.";
+            Session.StatusMessage = $"Tournament exported to {Path.GetFileName(path)}.";
             Dialogs.ShowInfo($"The tournament was exported to:\n{path}", "Export complete");
         }
         catch (TournamentStorageException ex)

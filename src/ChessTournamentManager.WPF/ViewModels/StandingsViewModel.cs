@@ -50,7 +50,24 @@ public class StandingsViewModel : PageViewModel
 
             return round.IsComplete
                 ? $"After round {round.Number} of {Tournament!.NumberOfRounds}"
-                : $"Round {round.Number} in progress, including results entered so far";
+                : $"Live: round {round.Number} in progress";
+        }
+    }
+
+    /// <summary>The subtitle as icon + text.</summary>
+    public IReadOnlyList<MetaItem> SubTitleItems
+    {
+        get
+        {
+            Round? round = Tournament?.CurrentRound;
+            if (round == null)
+            {
+                return Array.Empty<MetaItem>();
+            }
+
+            return round.IsComplete
+                ? new[] { new MetaItem(MetaItem.Done, $"After round {round.Number} of {Tournament!.NumberOfRounds}") }
+                : new[] { new MetaItem(MetaItem.Live, $"Live: round {round.Number} in progress") };
         }
     }
 
@@ -66,6 +83,7 @@ public class StandingsViewModel : PageViewModel
         }
 
         OnPropertyChanged(nameof(SubTitle));
+        OnPropertyChanged(nameof(SubTitleItems));
     }
 
     private void Print()

@@ -13,11 +13,9 @@
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="Standings" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="{Binding SubTitle}" Style="{StaticResource MutedText}" />
+                <ItemsControl ItemsSource="{Binding SubTitleItems}" Style="{StaticResource MetaRow}" Margin="0,2,0,0" />
             </StackPanel>
         </DockPanel>
-
-        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedText}" FontSize="12" Margin="0,10,0,0" Text="{Binding Explanation}" />
 
         <Border Style="{StaticResource TableFrame}">
             <DataGrid ItemsSource="{Binding Standings}" IsReadOnly="True">
@@ -37,15 +35,15 @@
                     <DataGridTextColumn Header="Rk." Binding="{Binding RankText, Mode=OneWay}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
                     <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName, Mode=OneWay}" Width="*" MinWidth="190" />
                     <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId, Mode=OneWay}" Width="90" />
-                    <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, Mode=OneWay}" Width="55" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, Mode=OneWay}" Width="65" ElementStyle="{StaticResource MutedCenterCell}" />
                     <DataGridTextColumn Header="Pts" Binding="{Binding Points, Mode=OneWay, StringFormat={}{0:0.#}}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
-                    <DataGridTextColumn Header="TB1 BH-C1" Binding="{Binding BuchholzCut1, Mode=OneWay, StringFormat={}{0:0.#}}" Width="80" ElementStyle="{StaticResource CenterCell}" />
-                    <DataGridTextColumn Header="TB2 BH" Binding="{Binding Buchholz, Mode=OneWay, StringFormat={}{0:0.#}}" Width="65" ElementStyle="{StaticResource CenterCell}" />
-                    <DataGridTextColumn Header="TB3 SB" Binding="{Binding SonnebornBerger, Mode=OneWay, StringFormat={}{0:0.##}}" Width="65" ElementStyle="{StaticResource CenterCell}" />
-                    <DataGridTextColumn Header="TB4 DE" Binding="{Binding DirectEncounterText, Mode=OneWay}" Width="60" ElementStyle="{StaticResource CenterCell}" />
-                    <DataGridTextColumn Header="TB5 Won" Binding="{Binding Wins, Mode=OneWay}" Width="65" ElementStyle="{StaticResource CenterCell}" />
-                    <DataGridTextColumn Header="Games" Binding="{Binding GamesPlayed, Mode=OneWay}" Width="60" ElementStyle="{StaticResource MutedCenterCell}" />
-                    <DataGridTextColumn Header="Bye" Binding="{Binding HadBye, Mode=OneWay, Converter={StaticResource BoolToText}, ConverterParameter=Yes}" Width="45" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Binding="{Binding BuchholzCut1, Mode=OneWay, StringFormat={}{0:0.#}}" Width="70" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="BH-C1" ToolTip="Tie-break 1: Buchholz Cut-1 (Buchholz without the weakest opponent)" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Binding="{Binding Buchholz, Mode=OneWay, StringFormat={}{0:0.#}}" Width="60" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="BH" ToolTip="Tie-break 2: Buchholz (sum of the opponents' scores)" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Binding="{Binding SonnebornBerger, Mode=OneWay, StringFormat={}{0:0.##}}" Width="60" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="SB" ToolTip="Tie-break 3: Sonneborn-Berger" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Binding="{Binding DirectEncounterText, Mode=OneWay}" Width="55" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="DE" ToolTip="Tie-break 4: direct encounter between the tied players" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Binding="{Binding Wins, Mode=OneWay}" Width="66" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Wins" ToolTip="Tie-break 5: games won over the board" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Header="Games" Binding="{Binding GamesPlayed, Mode=OneWay}" Width="68" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Bye" Binding="{Binding HadBye, Mode=OneWay, Converter={StaticResource BoolToText}, ConverterParameter=Yes}" Width="52" ElementStyle="{StaticResource MutedCenterCell}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

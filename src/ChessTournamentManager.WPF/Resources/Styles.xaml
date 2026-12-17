@@ -3,35 +3,37 @@
                     xmlns:conv="clr-namespace:ChessTournamentManager.WPF.Converters">
 
     <!--
-        SwissGrid look: a dark navy menu, white cards, and dense tables laid out like
-        Swiss-Manager (the reference program of arbiters), with a modern finish.
-        To match the logo, change the colours of this block only.
+        SwissGrid look: the colours of the logo (navy #1C2C4C and red #D8242C) on a light,
+        clean background, with dense tables laid out like Swiss-Manager.
+        To change the theme, change the colours of this block only.
     -->
 
     <!-- ============ Colours ============ -->
-    <Color x:Key="AccentColor">#0E8A5F</Color>
-    <SolidColorBrush x:Key="SidebarBrush" Color="#0F1B2D" />
-    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#1B2B44" />
-    <SolidColorBrush x:Key="SidebarTextBrush" Color="#AEB9CA" />
+    <Color x:Key="AccentColor">#1C2C4C</Color>
+    <SolidColorBrush x:Key="SidebarBrush" Color="White" />
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#F1F4F9" />
+    <SolidColorBrush x:Key="SidebarCurrentBrush" Color="#E7ECF5" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#4A5670" />
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-    <SolidColorBrush x:Key="AccentDarkBrush" Color="#0B6B4A" />
-    <SolidColorBrush x:Key="AccentLightBrush" Color="#E3F4EC" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#C8352B" />
-    <SolidColorBrush x:Key="SuccessBrush" Color="#0E8A5F" />
+    <SolidColorBrush x:Key="AccentDarkBrush" Color="#111B33" />
+    <SolidColorBrush x:Key="AccentLightBrush" Color="#E7ECF5" />
+    <SolidColorBrush x:Key="HighlightBrush" Color="#D8242C" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#D8242C" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="#1C2C4C" />
     <SolidColorBrush x:Key="WarningBrush" Color="#C98A04" />
-    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F3F5F8" />
+    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F4F6FA" />
     <SolidColorBrush x:Key="CardBrush" Color="White" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#E1E6ED" />
-    <SolidColorBrush x:Key="StrongBorderBrush" Color="#C9D1DC" />
-    <SolidColorBrush x:Key="TextBrush" Color="#13202F" />
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#66738A" />
-    <SolidColorBrush x:Key="TableHeaderBrush" Color="#EDF1F6" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#E2E6EE" />
+    <SolidColorBrush x:Key="StrongBorderBrush" Color="#C8D0DD" />
+    <SolidColorBrush x:Key="TextBrush" Color="#16213A" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#68748B" />
+    <SolidColorBrush x:Key="TableHeaderBrush" Color="#EDF1F7" />
     <SolidColorBrush x:Key="AlternateRowBrush" Color="#F8FAFC" />
-    <SolidColorBrush x:Key="SelectedRowBrush" Color="#D6EEE3" />
+    <SolidColorBrush x:Key="SelectedRowBrush" Color="#DCE4F2" />
     <SolidColorBrush x:Key="TieBrush" Color="#FFF4D1" />
-    <SolidColorBrush x:Key="ByeBrush" Color="#E7F1FB" />
+    <SolidColorBrush x:Key="ByeBrush" Color="#EEF2F8" />
     <SolidColorBrush x:Key="WithdrawnBrush" Color="#F1F2F4" />
-    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#EAF6F0" />
+    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#EEF2F8" />
     <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFF7E3" />
 
     <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
@@ -70,22 +72,114 @@
 
     <!-- Small upper-case label above a number on the dashboard cards. -->
     <Style x:Key="StatLabel" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <Style x:Key="StatValue" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-        <Setter Property="Margin" Value="0,2,0,0" />
-        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,14,0,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <Style x:Key="StatNote" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+    <Style x:Key="StatNote" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Margin" Value="0,2,0,0" />
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- Round icon badge at the top of a statistics card. -->
+    <Style x:Key="StatIcon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="StatIconBadge" TargetType="Border">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+
+    <!-- Small counter inside a card (e.g. byes / forfeits / late entries). -->
+    <Style x:Key="MiniValue" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+
+    <!-- Row of details under a page title: icon + text, wrapping on narrow windows. -->
+    <Style x:Key="MetaRow" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="0,2,0,14" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,20,2">
+                        <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                   Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,1,7,0" />
+                        <TextBlock Text="{Binding Text}" FontSize="13.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Row of small pills: grey label + bold value. -->
+    <Style x:Key="TagRow" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Border Background="{StaticResource TableHeaderBrush}" CornerRadius="6" Padding="10,4" Margin="0,6,8,0">
+                        <TextBlock FontSize="12.5">
+                            <Run Text="{Binding Label, Mode=OneWay}" Foreground="{StaticResource MutedTextBrush}" />
+                            <Run Text="{Binding Value, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                        </TextBlock>
+                    </Border>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Detail under the tournament name: icon + text. -->
+    <Style x:Key="MetaIcon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,1,6,0" />
+    </Style>
+
+    <Style x:Key="MetaText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,20,0" />
     </Style>
 
     <!-- ============ Containers ============ -->
@@ -238,7 +332,7 @@
                             <Setter TargetName="Chrome" Property="Background" Value="{StaticResource SidebarHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="#556378" />
+                            <Setter Property="Foreground" Value="#B3BBC9" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -246,9 +340,9 @@
         </Setter>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                <Setter Property="Background" Value="{StaticResource SidebarHoverBrush}" />
-                <Setter Property="BorderBrush" Value="#3DD598" />
-                <Setter Property="Foreground" Value="White" />
+                <Setter Property="Background" Value="{StaticResource SidebarCurrentBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource HighlightBrush}" />
+                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </DataTrigger>
         </Style.Triggers>

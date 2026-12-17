@@ -4,12 +4,12 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Players" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="{Binding PlayerCountText}" Style="{StaticResource MutedText}" Margin="0,0,0,12" />
+            <ItemsControl ItemsSource="{Binding PlayerCountText}" Style="{StaticResource MetaRow}" />
             <Border Style="{StaticResource InfoBanner}" Visibility="{Binding IsStarted, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock TextWrapping="Wrap" Text="{Binding StartedText}" />
             </Border>
             <Border Style="{StaticResource WarningBanner}" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock TextWrapping="Wrap" Text="The tournament is finished. The player list is read-only." />
+                <TextBlock TextWrapping="Wrap" Text="Tournament finished: the player list is read-only." />
             </Border>
         </StackPanel>
 
@@ -50,7 +50,6 @@
             <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0">
                 <StackPanel>
                     <TextBlock Text="Player" Style="{StaticResource SectionTitle}" Margin="0" />
-                    <TextBlock Style="{StaticResource MutedText}" FontSize="12" Text="Select a row to edit it, or fill the form and click Add." />
 
                     <TextBlock Text="Full name" Style="{StaticResource FieldLabel}" />
                     <TextBox Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}" MaxLength="100" />

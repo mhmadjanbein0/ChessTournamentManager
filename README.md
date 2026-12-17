@@ -6,7 +6,8 @@ tournaments with the Swiss system**: a club, school or university event with abo
 without the complexity of international software. It uses **only the Swiss system**:
 no round-robin, knockout or team formats.
 
-University Object-Oriented Programming project, version 2 (version 1 was called
+Made by students of the **Faculty of Engineering, Lebanese University**, as an
+Object-Oriented Programming project. This is version 2 (version 1 was called
 *Chess Tournament Manager*).
 
 ## Features

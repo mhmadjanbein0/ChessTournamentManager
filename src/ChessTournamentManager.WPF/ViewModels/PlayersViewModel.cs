@@ -63,32 +63,37 @@ public class PlayersViewModel : PageViewModel
     public bool IsStarted => Tournament?.Status == TournamentStatus.InProgress;
 
     public string StartedText => Tournament?.CanAddLateEntry == true
-        ? $"The tournament has started. \"Add\" registers a late entry who joins round {Tournament.NextRoundNumber} with 0 points. " +
-          "A player who leaves must be withdrawn: they are not paired anymore, their games still count."
-        : "The tournament has started and every round is generated: no late entry is possible. A player who leaves can still be withdrawn.";
+        ? $"New players join round {Tournament.NextRoundNumber} as late entries."
+        : "All rounds are paired: no more late entries.";
 
     private bool CanRemoveSelected => Tournament != null && SelectedPlayer != null &&
         (Tournament.IsSetup || (IsStarted && SelectedPlayer.JoinedRound > Tournament.Rounds.Count));
 
-    public string PlayerCountText
+    public IReadOnlyList<MetaItem> PlayerCountText
     {
         get
         {
             if (Tournament == null)
             {
-                return string.Empty;
+                return Array.Empty<MetaItem>();
             }
 
             int count = Tournament.Players.Count(p => !p.IsWithdrawn);
             int withdrawn = Tournament.Players.Count(p => p.IsWithdrawn);
-            string text = $"{count} player(s) in the tournament" + (withdrawn > 0 ? $", {withdrawn} withdrawn" : string.Empty) +
-                          (Tournament.IsSetup ? $". At least {Tournament.MinimumPlayers} needed for {Tournament.NumberOfRounds} rounds." : ".");
-            if (count % 2 == 1)
+            var items = new List<MetaItem> { new(MetaItem.People, RoundHelpers.Count(count, "player")) };
+            if (withdrawn > 0)
             {
-                text += " Odd number of players: one player receives a bye (1 point) each round.";
+                items.Add(new MetaItem(MetaItem.Warning, $"{withdrawn} withdrawn"));
             }
 
-            return text;
+            if (Tournament.IsSetup)
+            {
+                items.Add(count >= Tournament.MinimumPlayers
+                    ? new MetaItem(MetaItem.Done, $"Minimum of {Tournament.MinimumPlayers} reached")
+                    : new MetaItem(MetaItem.Waiting, $"At least {Tournament.MinimumPlayers} needed"));
+            }
+
+            return items;
         }
     }
 

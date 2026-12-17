@@ -29,11 +29,12 @@
 
     <DockPanel>
         <!-- ===== Left menu ===== -->
-        <Border DockPanel.Dock="Left" Width="236" Background="{StaticResource SidebarBrush}">
+        <Border DockPanel.Dock="Left" Width="240" Background="{StaticResource SidebarBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <!-- Logo and name -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,24,16,26">
-                    <Grid Width="42" Height="42" VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,20,16,24">
+                    <Grid Width="56" Height="56" VerticalAlignment="Center">
                         <Image Source="{x:Static services:AppBranding.Logo}" RenderOptions.BitmapScalingMode="HighQuality"
                                Visibility="{Binding Source={x:Static services:AppBranding.HasLogo}, Converter={StaticResource BoolToVisibility}}" />
                         <!-- Shown only when the logo file is not in the Assets folder. -->
@@ -42,8 +43,8 @@
                             <TextBlock Text="♞" FontSize="26" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0" />
                         </Border>
                     </Grid>
-                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{x:Static services:AppBranding.Name}" FontSize="21" FontWeight="Bold" Foreground="White" />
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static services:AppBranding.Name}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
                         <TextBlock Text="{x:Static services:AppBranding.Tagline}" FontSize="11" Foreground="{StaticResource SidebarTextBrush}" />
                     </StackPanel>
                 </StackPanel>
@@ -56,8 +57,21 @@
                             <TextBlock Text="Save" />
                         </StackPanel>
                     </Button>
-                    <TextBlock Text="{x:Static services:AppBranding.Version}" FontSize="11" Foreground="#6C7A90"
-                               HorizontalAlignment="Center" Margin="0,10,0,0" />
+                    <!-- Credit: small, under a thin line, with a red accent from the logo -->
+                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,12,0,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="&#xE7BE;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                           Foreground="{StaticResource HighlightBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock Text="{x:Static services:AppBranding.CreditTitle}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{x:Static services:AppBranding.CreditSubtitle}" FontSize="10.5" Foreground="{StaticResource MutedTextBrush}"
+                                       HorizontalAlignment="Center" Margin="0,2,0,0" />
+                            <TextBlock Text="{x:Static services:AppBranding.Version}" FontSize="10.5" Foreground="#A3ACBC"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <TextBlock DockPanel.Dock="Top" Text="MENU" FontSize="11" FontWeight="SemiBold" Foreground="#6C7A90" Margin="30,0,0,8" />
@@ -82,12 +96,20 @@
         </Border>
 
         <!-- ===== Status bar ===== -->
-        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="20,6">
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="20,7">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding DataFileText}" Foreground="{StaticResource MutedTextBrush}" FontSize="11" />
-                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{StaticResource AccentBrush}"
-                           VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,16,0" />
+                <!-- Data file: folder icon + path, shortened, full path in the tooltip -->
+                <DockPanel DockPanel.Dock="Right" MaxWidth="420" ToolTip="{Binding DataFileText}">
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE8B7;" Style="{StaticResource MetaIcon}" FontSize="11" />
+                    <TextBlock Text="{Binding DataFileText}" FontSize="11.5" Foreground="{StaticResource MutedTextBrush}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <Border Width="18" Height="18" CornerRadius="9" Background="{StaticResource AccentLightBrush}" Margin="0,0,9,0">
+                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="9" Foreground="{StaticResource AccentBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" Margin="0,0,24,0" />
             </DockPanel>
         </Border>
 
@@ -101,7 +123,20 @@
                     </Border>
                     <StackPanel>
                         <TextBlock Text="{Binding HeaderTitle}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding HeaderSubtitle}" FontSize="12" Foreground="{StaticResource MutedTextBrush}" />
+                        <TextBlock Text="Open or create a tournament from Home." Style="{StaticResource MetaText}" Margin="0,4,0,0"
+                                   Visibility="{Binding HasNoTournament, Converter={StaticResource BoolToVisibility}}" />
+                        <WrapPanel Margin="0,5,0,0" Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasHeaderLocation, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="&#xE81D;" Style="{StaticResource MetaIcon}" />
+                                <TextBlock Text="{Binding HeaderLocation}" Style="{StaticResource MetaText}" />
+                            </StackPanel>
+                            <TextBlock Text="&#xE787;" Style="{StaticResource MetaIcon}" />
+                            <TextBlock Text="{Binding HeaderDate}" Style="{StaticResource MetaText}" />
+                            <TextBlock Text="&#xE716;" Style="{StaticResource MetaIcon}" />
+                            <TextBlock Text="{Binding HeaderPlayers}" Style="{StaticResource MetaText}" />
+                            <TextBlock Text="&#xE8FD;" Style="{StaticResource MetaIcon}" />
+                            <TextBlock Text="{Binding HeaderRounds}" Style="{StaticResource MetaText}" />
+                        </WrapPanel>
                     </StackPanel>
                 </DockPanel>
             </Border>

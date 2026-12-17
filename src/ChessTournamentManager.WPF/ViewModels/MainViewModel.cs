@@ -71,20 +71,18 @@ public class MainViewModel : ViewModelBase
 
     public bool HasTournament => Session.Current != null;
 
-    public string HeaderSubtitle
-    {
-        get
-        {
-            var t = Session.Current;
-            if (t == null)
-            {
-                return "No tournament open";
-            }
+    public bool HasNoTournament => Session.Current == null;
 
-            string place = string.IsNullOrEmpty(t.Location) ? string.Empty : $"{t.Location} · ";
-            return $"{place}{t.StartDate:d MMM yyyy} · {t.Players.Count} players · {t.NumberOfRounds} rounds";
-        }
-    }
+    // Details under the tournament name, each shown with its own icon.
+    public string HeaderLocation => Session.Current?.Location ?? string.Empty;
+
+    public bool HasHeaderLocation => !string.IsNullOrEmpty(HeaderLocation);
+
+    public string HeaderDate => Session.Current?.StartDate.ToString("d MMM yyyy") ?? string.Empty;
+
+    public string HeaderPlayers => Session.Current == null ? string.Empty : RoundHelpers.Count(Session.Current.Players.Count, "player");
+
+    public string HeaderRounds => Session.Current == null ? string.Empty : RoundHelpers.Count(Session.Current.NumberOfRounds, "round");
 
     public string HeaderStatus => Session.Current?.Status switch
     {
@@ -154,8 +152,13 @@ public class MainViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HeaderTitle));
         OnPropertyChanged(nameof(HeaderStatus));
-        OnPropertyChanged(nameof(HeaderSubtitle));
+        OnPropertyChanged(nameof(HeaderLocation));
+        OnPropertyChanged(nameof(HasHeaderLocation));
+        OnPropertyChanged(nameof(HeaderDate));
+        OnPropertyChanged(nameof(HeaderPlayers));
+        OnPropertyChanged(nameof(HeaderRounds));
         OnPropertyChanged(nameof(HasTournament));
+        OnPropertyChanged(nameof(HasNoTournament));
 
         // Buttons re-check CanExecute only after keyboard/mouse input by default;
         // ask WPF to re-check now so menu and action buttons enable immediately.

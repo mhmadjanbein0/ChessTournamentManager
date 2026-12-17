@@ -82,7 +82,7 @@ public abstract class PageViewModel : ViewModelBase
         try
         {
             Session.Save();
-            Session.StatusMessage = $"{successMessage} Saved at {DateTime.Now:HH:mm:ss}.";
+            Session.StatusMessage = $"{successMessage} Saved at {DateTime.Now:HH:mm}.";
         }
         catch (TournamentStorageException ex)
         {

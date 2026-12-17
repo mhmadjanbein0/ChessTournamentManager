@@ -15,6 +15,11 @@ public static class AppBranding
 {
     public const string Name = "SwissGrid";
 
+    /// <summary>Who made the program, shown small at the bottom of the menu.</summary>
+    public const string CreditTitle = "Lebanese University";
+
+    public const string CreditSubtitle = "Made by Faculty of Engineering students";
+
     public const string Tagline = "Chess tournament manager";
 
     public static string Version

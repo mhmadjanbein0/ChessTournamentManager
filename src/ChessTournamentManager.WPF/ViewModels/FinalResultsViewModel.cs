@@ -15,8 +15,8 @@ namespace ChessTournamentManager.WPF.ViewModels;
 public class FinalResultsViewModel : PageViewModel
 {
     private string _winnerText = string.Empty;
-    private string _winnerDetails = string.Empty;
-    private string _summaryText = string.Empty;
+    private IReadOnlyList<StatTag> _winnerTags = Array.Empty<StatTag>();
+    private IReadOnlyList<MetaItem> _summaryItems = Array.Empty<MetaItem>();
     private Player? _selectedPlayoffWinner;
 
     public FinalResultsViewModel(TournamentSession session, IDialogService dialogs, Action<PageKind> navigate)
@@ -66,16 +66,18 @@ public class FinalResultsViewModel : PageViewModel
         private set => SetProperty(ref _winnerText, value);
     }
 
-    public string WinnerDetails
+    /// <summary>Score and tie-breaks of the winner, shown as pills.</summary>
+    public IReadOnlyList<StatTag> WinnerTags
     {
-        get => _winnerDetails;
-        private set => SetProperty(ref _winnerDetails, value);
+        get => _winnerTags;
+        private set => SetProperty(ref _winnerTags, value);
     }
 
-    public string SummaryText
+    /// <summary>Date, place, players, rounds, games and average rating, each with an icon.</summary>
+    public IReadOnlyList<MetaItem> SummaryItems
     {
-        get => _summaryText;
-        private set => SetProperty(ref _summaryText, value);
+        get => _summaryItems;
+        private set => SetProperty(ref _summaryItems, value);
     }
 
     public override void Refresh()
@@ -85,7 +87,9 @@ public class FinalResultsViewModel : PageViewModel
         Tournament? tournament = Tournament;
         if (tournament == null || tournament.Status != TournamentStatus.Completed)
         {
-            WinnerText = WinnerDetails = SummaryText = string.Empty;
+            WinnerText = string.Empty;
+            WinnerTags = Array.Empty<StatTag>();
+            SummaryItems = Array.Empty<MetaItem>();
             NeedsArbiterDecision = false;
             return;
         }
@@ -112,14 +116,31 @@ public class FinalResultsViewModel : PageViewModel
             ? "SHARED FIRST PLACE – EQUAL ON EVERY TIE-BREAK"
             : first.DecidedByArbiter ? "WINNER (DECIDED BY THE ARBITER)" : "WINNER";
         WinnerText = string.Join(", ", winners.Select(w => w.Player.FullName));
-        WinnerDetails = $"{first.Points:0.#} points · Buchholz Cut-1 {first.BuchholzCut1:0.#} · Buchholz {first.Buchholz:0.#} · " +
-                        $"Sonneborn-Berger {first.SonnebornBerger:0.##}";
+        WinnerTags = new[]
+        {
+            new StatTag("Points", $"{first.Points:0.#}"),
+            new StatTag("BH-C1", $"{first.BuchholzCut1:0.#}"),
+            new StatTag("BH", $"{first.Buchholz:0.#}"),
+            new StatTag("SB", $"{first.SonnebornBerger:0.##}"),
+            new StatTag("Wins", $"{first.Wins}")
+        };
 
         var stats = Core.Statistics.TournamentStatistics.Calculate(tournament);
-        string location = string.IsNullOrEmpty(tournament.Location) ? string.Empty : $", {tournament.Location}";
-        SummaryText = $"{tournament.StartDate:d MMMM yyyy}{location}. {stats.PlayerCount} players, " +
-                      $"{tournament.Rounds.Count} rounds, {stats.GamesPaired} games ({stats.Draws} draws, {stats.Forfeits} forfeits)" +
-                      (stats.AverageRating != null ? $", average rating {stats.AverageRating}." : ".");
+        var summary = new List<MetaItem> { new(MetaItem.Calendar, tournament.StartDate.ToString("d MMMM yyyy")) };
+        if (!string.IsNullOrEmpty(tournament.Location))
+        {
+            summary.Add(new MetaItem(MetaItem.Place, tournament.Location));
+        }
+
+        summary.Add(new MetaItem(MetaItem.People, RoundHelpers.Count(stats.PlayerCount, "player")));
+        summary.Add(new MetaItem(MetaItem.Rounds, RoundHelpers.Count(tournament.Rounds.Count, "round")));
+        summary.Add(new MetaItem(MetaItem.Games, RoundHelpers.Count(stats.GamesPaired, "game")));
+        if (stats.AverageRating != null)
+        {
+            summary.Add(new MetaItem(MetaItem.Rating, $"Average rating {stats.AverageRating}"));
+        }
+
+        SummaryItems = summary;
 
         SelectedPlayoffWinner = null;
         OnPropertyChanged(nameof(WinnerLabel));

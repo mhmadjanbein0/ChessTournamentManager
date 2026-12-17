@@ -15,15 +15,12 @@
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Text="Pairings" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="{Binding RoundInfo}" Style="{StaticResource MutedText}" />
+                    <ItemsControl ItemsSource="{Binding RoundInfo}" Style="{StaticResource MetaRow}" Margin="0,2,0,0" />
                 </StackPanel>
             </DockPanel>
 
             <ListBox ItemsSource="{Binding Rounds}" SelectedItem="{Binding SelectedTab}" Style="{StaticResource RoundTabs}" />
         </StackPanel>
-
-        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedText}" FontSize="12" Margin="0,8,0,0"
-                   Text="Pts = points before the round. The bye is always on the last board and is worth 1 point." />
 
         <Border Style="{StaticResource TableFrame}">
             <DataGrid ItemsSource="{Binding Matches}" IsReadOnly="True">
@@ -40,9 +37,9 @@
                     <DataGridTextColumn Header="Bo." Binding="{Binding BoardNumber}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
                     <DataGridTextColumn Header="White" Binding="{Binding WhiteText}" Width="*" MinWidth="180" />
                     <DataGridTextColumn Header="Rtg" Binding="{Binding WhiteRating}" Width="60" ElementStyle="{StaticResource MutedCenterCell}" />
-                    <DataGridTextColumn Header="Pts" Binding="{Binding WhitePoints}" Width="50" ElementStyle="{StaticResource CenterCell}" />
+                    <DataGridTextColumn Binding="{Binding WhitePoints}" Width="50" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Pts" ToolTip="Points before this round" /></DataGridTextColumn.Header></DataGridTextColumn>
                     <DataGridTextColumn Header="Result" Binding="{Binding ResultText}" Width="90" ElementStyle="{StaticResource BoldCenterCell}" />
-                    <DataGridTextColumn Header="Pts" Binding="{Binding BlackPoints}" Width="50" ElementStyle="{StaticResource CenterCell}" />
+                    <DataGridTextColumn Binding="{Binding BlackPoints}" Width="50" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Pts" ToolTip="Points before this round" /></DataGridTextColumn.Header></DataGridTextColumn>
                     <DataGridTextColumn Header="Black" Binding="{Binding BlackText}" Width="*" MinWidth="180" />
                     <DataGridTextColumn Header="Rtg" Binding="{Binding BlackRating}" Width="60" ElementStyle="{StaticResource MutedCenterCell}" />
                 </DataGrid.Columns>
