@@ -28,10 +28,10 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Run the tests
-        run: dotnet test ChessTournamentManager.sln --configuration Release
+        run: dotnet test SwissGrid.sln --configuration Release
 
       - name: Build the single-file exe
-        run: dotnet publish src/ChessTournamentManager.WPF -p:PublishProfile=SingleFileExe
+        run: dotnet publish src/SwissGrid.WPF -p:PublishProfile=SingleFileExe
 
       - name: Create the GitHub release
         env:

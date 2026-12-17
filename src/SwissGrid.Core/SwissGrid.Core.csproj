@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Core = domain models + business rules (pairing, scoring, standings).
+    It targets plain net8.0 (not net8.0-windows) on purpose: the business logic
+    must not depend on WPF or on Windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>SwissGrid.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lets the unit tests build participant histories directly for edge cases. -->
+    <InternalsVisibleTo Include="SwissGrid.Tests" />
+  </ItemGroup>
+
+</Project>

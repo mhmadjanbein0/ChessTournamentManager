@@ -211,7 +211,7 @@ P1's Sonneborn-Berger is 0 × 1 + 1 × ½ = 0.5. Worked examples for every tie-b
 
 ## 11. Testing results
 
-**Test project:** `tests/ChessTournamentManager.Tests` (xUnit, deterministic data, no UI).
+**Test project:** `tests/SwissGrid.Tests` (xUnit, deterministic data, no UI).
 
 **Run on 17 December 2026, Windows 11, .NET SDK 10.0.401, target net8.0:**
 

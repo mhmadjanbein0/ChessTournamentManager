@@ -1,6 +1,6 @@
 # Architecture (SwissGrid version 2)
 
-SwissGrid keeps the project names of version 1 (`ChessTournamentManager.*`): only what the
+SwissGrid keeps the project names of version 1 (`SwissGrid.*`): only what the
 user sees was renamed (window, exe `SwissGrid.exe`, data folder). Renaming the projects
 would change every namespace without any benefit for the user.
 
@@ -8,10 +8,10 @@ would change every namespace without any benefit for the user.
 
 ```mermaid
 flowchart LR
-    WPF["ChessTournamentManager.WPF<br/>(net8.0-windows)<br/>Views + ViewModels<br/>SwissGrid.exe"]
-    INF["ChessTournamentManager.Infrastructure<br/>(net8.0)<br/>JSON persistence"]
-    CORE["ChessTournamentManager.Core<br/>(net8.0)<br/>Models, rules, pairing,<br/>tie-breaks, statistics"]
-    TST["ChessTournamentManager.Tests<br/>(net8.0, xUnit)"]
+    WPF["SwissGrid.WPF<br/>(net8.0-windows)<br/>Views + ViewModels<br/>SwissGrid.exe"]
+    INF["SwissGrid.Infrastructure<br/>(net8.0)<br/>JSON persistence"]
+    CORE["SwissGrid.Core<br/>(net8.0)<br/>Models, rules, pairing,<br/>tie-breaks, statistics"]
+    TST["SwissGrid.Tests<br/>(net8.0, xUnit)"]
     WPF --> CORE
     WPF --> INF
     INF --> CORE

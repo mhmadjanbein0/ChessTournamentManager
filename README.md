@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/ChessTournamentManager.WPF/Assets/swissgrid.png" alt="SwissGrid logo" width="160">
+  <img src="src/SwissGrid.WPF/Assets/swissgrid.png" alt="SwissGrid logo" width="160">
 </p>
 
 <h1 align="center">SwissGrid</h1>
@@ -139,10 +139,10 @@ Tournament data is saved to `%LOCALAPPDATA%\SwissGrid\tournament.json`. Use **Ex
 
 | Task | Command |
 |---|---|
-| Build | `dotnet build ChessTournamentManager.sln` |
-| Run | `dotnet run --project src/ChessTournamentManager.WPF` |
-| Test | `dotnet test ChessTournamentManager.sln` |
-| Publish (single-file) | `dotnet publish src/ChessTournamentManager.WPF -p:PublishProfile=SingleFileExe` |
+| Build | `dotnet build SwissGrid.sln` |
+| Run | `dotnet run --project src/SwissGrid.WPF` |
+| Test | `dotnet test SwissGrid.sln` |
+| Publish (single-file) | `dotnet publish src/SwissGrid.WPF -p:PublishProfile=SingleFileExe` |
 
 ### Release pipeline
 
@@ -171,11 +171,11 @@ flowchart TB
 
 ```text
 src/
-  ChessTournamentManager.Core/            Domain models, Swiss pairing, tie-breaks, standings
-  ChessTournamentManager.Infrastructure/  JSON storage (System.Text.Json)
-  ChessTournamentManager.WPF/             User interface (WPF, MVVM)
+  SwissGrid.Core/            Domain models, Swiss pairing, tie-breaks, standings
+  SwissGrid.Infrastructure/  JSON storage (System.Text.Json)
+  SwissGrid.WPF/             User interface (WPF, MVVM)
 tests/
-  ChessTournamentManager.Tests/           xUnit test suite
+  SwissGrid.Tests/           xUnit test suite
 docs/                                     Requirements, architecture, pairing/tie-break rules
 Data/                                     Sample tournament file
 ```
