@@ -4,6 +4,7 @@ using System.Windows.Input;
 using ChessTournamentManager.Core.Enums;
 using ChessTournamentManager.Core.Exceptions;
 using ChessTournamentManager.Core.Models;
+using ChessTournamentManager.Core.Statistics;
 using ChessTournamentManager.WPF.Services;
 
 namespace ChessTournamentManager.WPF.ViewModels;
@@ -47,40 +48,75 @@ public class HomeViewModel : PageViewModel
 
     public bool HasTournament => Tournament != null;
 
+    public bool HasNoTournament => Tournament == null;
+
     public string DataFilePath => Session.Repository.StorageLocation;
+
+    /// <summary>The full path is shown only here, as the tooltip of "Open folder".</summary>
+    public string OpenFolderToolTip => $"Open the folder of the data file:\n{DataFilePath}";
 
     public bool HasSavedFile => Session.Repository.HasSavedTournament();
 
-    public string CurrentTournamentTitle => Tournament?.Name ?? "No tournament open";
+    /// <summary>Text of the empty state, when no tournament is open.</summary>
+    public string EmptyStateText => HasSavedFile ? "A saved tournament is ready to load." : "No saved tournament yet.";
 
-    public string CurrentTournamentSummary
+    /// <summary>Statistics of the open tournament, recalculated on every refresh.</summary>
+    public TournamentStatistics? Stats { get; private set; }
+
+    public string StatusText => Tournament?.Status switch
+    {
+        TournamentStatus.Setup => "Setup",
+        TournamentStatus.InProgress => "In progress",
+        TournamentStatus.Completed => "Finished",
+        _ => string.Empty
+    };
+
+    /// <summary>Big line of the card (the name is already in the window header).</summary>
+    public string ProgressTitle => Tournament?.Status switch
+    {
+        TournamentStatus.Setup => "Not started yet",
+        TournamentStatus.InProgress => $"Round {Tournament.Rounds.Count} of {Tournament.NumberOfRounds}",
+        TournamentStatus.Completed => $"All {RoundHelpers.Count(Tournament.NumberOfRounds, "round")} played",
+        _ => string.Empty
+    };
+
+    /// <summary>Share of the rounds that are complete, in percent.</summary>
+    public double ProgressPercent => Tournament == null || Stats == null || Tournament.NumberOfRounds == 0
+        ? 0
+        : Tournament.Status == TournamentStatus.Completed ? 100
+        : 100.0 * Stats.RoundsCompleted / Tournament.NumberOfRounds;
+
+    /// <summary>Players, place and date of the open tournament (icon + text).</summary>
+    public IReadOnlyList<MetaItem> Details
     {
         get
         {
-            if (Tournament == null)
+            if (Tournament == null || Stats == null)
             {
-                return HasSavedFile
-                    ? "A saved tournament was found. Click \"Load saved tournament\" to continue it."
-                    : "Create a new tournament to begin.";
+                return Array.Empty<MetaItem>();
             }
 
-            string status = Tournament.Status switch
+            var items = new List<MetaItem>
             {
-                TournamentStatus.Setup => "Setup",
-                TournamentStatus.InProgress => $"Round {Tournament.Rounds.Count} of {Tournament.NumberOfRounds}",
-                _ => "Finished"
+                new(MetaItem.People, RoundHelpers.Count(Stats.ActivePlayerCount, "player")
+                    + (Stats.WithdrawnCount > 0 ? $" ({Stats.WithdrawnCount} withdrawn)" : string.Empty)),
             };
 
-            return $"{status}, {Tournament.Players.Count} players";
+            if (!string.IsNullOrWhiteSpace(Tournament.Location))
+            {
+                items.Add(new(MetaItem.Place, Tournament.Location));
+            }
+
+            items.Add(new(MetaItem.Calendar, Tournament.StartDate.ToString("d MMM yyyy")));
+            return items;
         }
     }
 
     public override void Refresh()
     {
-        OnPropertyChanged(nameof(HasTournament));
-        OnPropertyChanged(nameof(HasSavedFile));
-        OnPropertyChanged(nameof(CurrentTournamentTitle));
-        OnPropertyChanged(nameof(CurrentTournamentSummary));
+        // Every displayed property is calculated from the tournament: refresh them all.
+        Stats = Tournament == null ? null : TournamentStatistics.Calculate(Tournament);
+        OnPropertyChanged(string.Empty);
     }
 
     private void CreateNewTournament()

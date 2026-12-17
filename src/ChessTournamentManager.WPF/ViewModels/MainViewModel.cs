@@ -96,6 +96,8 @@ public class MainViewModel : ViewModelBase
 
     public string DataFileText => Session.Repository.StorageLocation;
 
+    public string DataFileName => System.IO.Path.GetFileName(DataFileText);
+
     public void NavigateTo(PageKind kind)
     {
         PageViewModel page = Pages.First(p => p.Kind == kind);

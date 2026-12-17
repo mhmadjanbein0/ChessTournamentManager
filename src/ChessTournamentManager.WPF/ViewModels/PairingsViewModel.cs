@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using ChessTournamentManager.Core.Enums;
 using ChessTournamentManager.Core.Models;
 using ChessTournamentManager.WPF.Services;
 
@@ -32,6 +33,9 @@ public class PairingsViewModel : PageViewModel
 
     public ICommand EnterResultsCommand { get; }
 
+    /// <summary>"Enter results" is shown only while the tournament is being played.</summary>
+    public bool CanEnterResults => Tournament?.Status == TournamentStatus.InProgress;
+
     public ObservableCollection<RoundTab> Rounds { get; } = new();
 
     public ObservableCollection<MatchRowViewModel> Matches { get; } = new();
@@ -61,7 +65,7 @@ public class PairingsViewModel : PageViewModel
             }
 
             int games = round.Matches.Count(m => !m.IsBye);
-            return new[]
+            var items = new List<MetaItem>
             {
                 new MetaItem(MetaItem.Rounds, $"Round {round.Number} of {Tournament!.NumberOfRounds}"),
                 new MetaItem(MetaItem.Games, RoundHelpers.Count(games, "game")),
@@ -69,6 +73,15 @@ public class PairingsViewModel : PageViewModel
                     ? new MetaItem(MetaItem.Done, "All results in")
                     : new MetaItem(MetaItem.Waiting, $"{round.MissingResultCount} of {games} results missing")
             };
+
+            int rematches = round.Matches.Count(Tournament.IsRematch);
+            if (rematches > 0)
+            {
+                items.Add(new MetaItem(MetaItem.Warning,
+                    rematches == 1 ? "1 rematch: no other pairing was possible" : $"{rematches} rematches: no other pairing was possible"));
+            }
+
+            return items;
         }
     }
 
@@ -88,6 +101,7 @@ public class PairingsViewModel : PageViewModel
         // Always show the latest round after a refresh (e.g. a new round was just generated).
         _selectedRoundNumber = Tournament?.CurrentRound?.Number;
         OnPropertyChanged(nameof(SelectedTab));
+        OnPropertyChanged(nameof(CanEnterResults));
         LoadMatches();
     }
 

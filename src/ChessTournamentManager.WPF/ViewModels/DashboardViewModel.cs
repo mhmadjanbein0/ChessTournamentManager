@@ -54,7 +54,7 @@ public class DashboardViewModel : PageViewModel
     {
         TournamentStatus.Setup => "Setup",
         TournamentStatus.InProgress => "In progress",
-        TournamentStatus.Completed => "Completed",
+        TournamentStatus.Completed => "Finished",
         _ => string.Empty
     };
 
@@ -190,6 +190,11 @@ public class DashboardViewModel : PageViewModel
     {
         get
         {
+            if (IsCompleted)
+            {
+                return "Tournament finished";
+            }
+
             Round? round = Tournament?.CurrentRound;
             if (round == null)
             {
@@ -232,7 +237,7 @@ public class DashboardViewModel : PageViewModel
                         : Tournament.GetNextRoundProblem() ?? string.Empty;
 
                 default:
-                    return "Tournament finished.";
+                    return string.Empty;
             }
         }
     }

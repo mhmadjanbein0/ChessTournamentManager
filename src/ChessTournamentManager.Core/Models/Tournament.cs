@@ -25,10 +25,10 @@ public class Tournament
     private readonly List<Round> _rounds = new();
 
     /// <summary>Creates a brand-new tournament in the Setup state.</summary>
-    public Tournament(string name, string? location, DateTime startDate, int numberOfRounds)
+    public Tournament(string name, string? location, DateTime startDate, int numberOfRounds, bool allowRematches = false)
         : this(Guid.NewGuid())
     {
-        UpdateDetails(name, location, startDate, numberOfRounds);
+        UpdateDetails(name, location, startDate, numberOfRounds, allowRematches);
     }
 
     private Tournament(Guid id)
@@ -49,6 +49,13 @@ public class Tournament
 
     public int NumberOfRounds { get; private set; }
 
+    /// <summary>
+    /// Small-tournament option. When true, two players may meet again (and a player may get
+    /// a second bye), but ONLY when no pairing without it exists. Off by default, so a
+    /// normal Swiss tournament still never has a rematch.
+    /// </summary>
+    public bool AllowRematches { get; private set; }
+
     public TournamentStatus Status { get; private set; }
 
     public IReadOnlyList<Player> Players => _players;
@@ -59,11 +66,12 @@ public class Tournament
     public Round? CurrentRound => _rounds.LastOrDefault();
 
     /// <summary>
-    /// Minimum number of players needed to start. Every player must be able to meet a
-    /// different opponent (or receive their only bye) in every round, so we need at
-    /// least one more player than the number of rounds, and never fewer than 2.
+    /// Minimum number of players needed to start. Without rematches every player must be
+    /// able to meet a different opponent (or receive their only bye) in every round, so we
+    /// need at least one more player than the number of rounds. With rematches allowed,
+    /// 2 players are enough.
     /// </summary>
-    public int MinimumPlayers => Math.Max(2, NumberOfRounds + 1);
+    public int MinimumPlayers => AllowRematches ? 2 : Math.Max(2, NumberOfRounds + 1);
 
     public bool IsSetup => Status == TournamentStatus.Setup;
 
@@ -88,7 +96,8 @@ public class Tournament
     // ------------------------------------------------------------------
 
     /// <summary>Changes the tournament details. Allowed only in the Setup state.</summary>
-    public void UpdateDetails(string name, string? location, DateTime startDate, int numberOfRounds)
+    public void UpdateDetails(string name, string? location, DateTime startDate, int numberOfRounds,
+                              bool allowRematches = false)
     {
         EnsureSetup("The tournament details");
 
@@ -124,6 +133,7 @@ public class Tournament
         Location = cleanLocation;
         StartDate = startDate.Date;
         NumberOfRounds = numberOfRounds;
+        AllowRematches = allowRematches;
     }
 
     /// <summary>
@@ -458,6 +468,35 @@ public class Tournament
         return participants.Values.ToList();
     }
 
+    /// <summary>
+    /// True when the two players of this game already met in an earlier round
+    /// (possible only when <see cref="AllowRematches"/> is on).
+    /// </summary>
+    public bool IsRematch(Match match)
+    {
+        if (match.IsBye)
+        {
+            return false;
+        }
+
+        return _rounds.Where(r => r.Number < match.RoundNumber)
+            .SelectMany(r => r.Matches)
+            .Any(m => m.Involves(match.WhitePlayerId) && m.Involves(match.BlackPlayerId!.Value));
+    }
+
+    /// <summary>True when this bye is not the player's first one.</summary>
+    public bool IsSecondBye(Match match)
+    {
+        if (!match.IsBye)
+        {
+            return false;
+        }
+
+        return _rounds.Where(r => r.Number < match.RoundNumber)
+            .SelectMany(r => r.Matches)
+            .Any(m => m.IsBye && m.WhitePlayerId == match.WhitePlayerId);
+    }
+
     // ------------------------------------------------------------------
     // Restoring a saved tournament
     // ------------------------------------------------------------------
@@ -478,10 +517,11 @@ public class Tournament
         TournamentStatus status,
         IEnumerable<Player> players,
         IEnumerable<Round> rounds,
-        int? playoffWinnerId = null)
+        int? playoffWinnerId = null,
+        bool allowRematches = false)
     {
         var tournament = new Tournament(id);
-        tournament.UpdateDetails(name, location, startDate, numberOfRounds);
+        tournament.UpdateDetails(name, location, startDate, numberOfRounds, allowRematches);
 
         foreach (Player player in players)
         {
@@ -631,7 +671,7 @@ public class Tournament
 
             if (match.IsBye)
             {
-                if (white.HasReceivedBye)
+                if (white.HasReceivedBye && !AllowRematches)
                 {
                     throw new TournamentRuleException(
                         $"{white.Player.FullName} already received a bye; a player can receive only one bye.");
@@ -640,7 +680,7 @@ public class Tournament
                 continue;
             }
 
-            if (white.HasPlayed(match.BlackPlayerId!.Value))
+            if (white.HasPlayed(match.BlackPlayerId!.Value) && !AllowRematches)
             {
                 TournamentParticipant black = participants[match.BlackPlayerId.Value];
                 throw new TournamentRuleException(

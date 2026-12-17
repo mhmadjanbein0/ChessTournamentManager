@@ -126,15 +126,8 @@ public class FinalResultsViewModel : PageViewModel
         };
 
         var stats = Core.Statistics.TournamentStatistics.Calculate(tournament);
-        var summary = new List<MetaItem> { new(MetaItem.Calendar, tournament.StartDate.ToString("d MMMM yyyy")) };
-        if (!string.IsNullOrEmpty(tournament.Location))
-        {
-            summary.Add(new MetaItem(MetaItem.Place, tournament.Location));
-        }
-
-        summary.Add(new MetaItem(MetaItem.People, RoundHelpers.Count(stats.PlayerCount, "player")));
-        summary.Add(new MetaItem(MetaItem.Rounds, RoundHelpers.Count(tournament.Rounds.Count, "round")));
-        summary.Add(new MetaItem(MetaItem.Games, RoundHelpers.Count(stats.GamesPaired, "game")));
+        // Date, place, players and rounds are already in the window header.
+        var summary = new List<MetaItem> { new(MetaItem.Games, RoundHelpers.Count(stats.GamesPaired, "game")) };
         if (stats.AverageRating != null)
         {
             summary.Add(new MetaItem(MetaItem.Rating, $"Average rating {stats.AverageRating}"));

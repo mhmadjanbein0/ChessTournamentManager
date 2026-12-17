@@ -1,4 +1,4 @@
-# Pairing, scoring, bye and tie-break rules (SwissGrid, version 2)
+# Pairing, scoring, bye and tie-break rules (SwissGrid, version 2.1)
 
 > This is a **documented, simplified Swiss system**. It follows the main ideas of
 > Swiss pairing, but it is **not** a complete or certified implementation of the FIDE
@@ -76,7 +76,8 @@ In round 1 everyone has 0 points, so this is simply rating order.
      k−1*, then *k/2−1, …, 1*.
      **Example:** a group of 8 gives 1–5, 2–6, 3–7, 4–8.
    - **(b) Other score groups**, nearest score first (a "float"), then in ranking order.
-   - Players whom T **has already met are removed**. The no-rematch rule is never relaxed.
+   - Players whom T **has already met are removed**. Without the "Allow rematches" option
+     (section 3.9) the no-rematch rule is never relaxed.
    - Inside (a), and as a secondary key in (b), opponents whose **colour wishes clash less**
      with T's come first (see 3.4). The sort is stable, so equal clashes keep the order above.
 3. Pair T with the first candidate and **recursively** pair the remaining players.
@@ -133,7 +134,8 @@ The bye is the last board. `Round` rejects any gap or duplicate.
 Whatever a strategy produces, it is checked again before it is used:
 
 - `PairingStrategy.GeneratePairings` (template method) verifies that every player appears
-  exactly once, that there are no rematches, no second bye and the correct number of byes.
+  exactly once, that there are no rematches, no second bye and the correct number of byes
+  (rematches and a second bye are accepted only when the tournament allows rematches).
 - `Tournament.AddRound` checks the same rules again, and also checks that the previous
   round is complete, that the round number is correct and that every player is registered.
 - `Round`'s constructor rejects a player appearing twice and non-consecutive boards.
@@ -156,6 +158,32 @@ Farah 1650, Georges 0.
   In the 1-point group, Alice meets Farah, and Georges *floats* down to the ½-point
   group, where he meets Bilal. Carla meets Elie.
 
+### 3.9 Allow rematches (small tournaments, SwissGrid 2.1)
+
+SwissGrid is made for local events, where a tournament may have few players (for example
+4 players and 5 rounds). The FIDE rule "never the same opponent twice" makes such a
+tournament impossible, so the **Tournament Details** page has an option
+**"Allow rematches when no other pairing is possible"** (off by default, saved in the file).
+
+With the option on:
+
+- The minimum number of players is 2 (instead of *rounds + 1*).
+- The normal search (3.2-3.3) always runs **first**. A rematch is used only when it finds
+  nothing, so a tournament with enough players behaves exactly as without the option.
+- If it fails, the search is repeated with a **rematch budget** of 1, 2, 3… games: the
+  round gets the **fewest possible rematches**. Old opponents are tried after every new
+  one, those met fewer times and longer ago first.
+- In a rematch the colours of their last game are **reversed**, unless a player absolutely
+  needs the other colour (3.4).
+- If every player already had a bye, the bye goes to the player with the fewest byes,
+  the one whose last bye is oldest first.
+- The Pairings page marks such boards **"Rematch"** or **"2nd bye"** and shows how many
+  rematches the round has.
+
+**Example (unit test `FourPlayersFiveRounds_…`):** 4 players, 5 rounds. Rounds 1-3 are a
+complete round robin (no rematch). Rounds 4 and 5 are made only of rematches, and nobody
+meets the same opponent a third time.
+
 ## 4. Limitations (honest list)
 
 - This is not the FIDE Dutch system. There are no formal "upfloater/downfloater" history
@@ -166,8 +194,9 @@ Farah 1650, Georges 0.
   colour difference stays within ±2.
 - Near the end of a tournament with few players, there may be **no valid pairing** without
   a rematch. For example, after three rounds in which {P1,P2,P3} met only {P4,P5,P6}, the
-  remaining games form two triangles and cannot be paired. The program then refuses to
-  generate the round and says why. It never pairs a rematch.
+  remaining games form two triangles and cannot be paired. Without the "Allow rematches"
+  option the program refuses to generate the round and says why. With the option, it pairs
+  the round with a single rematch (section 3.9).
 - Ratings are used for seeding and ordering only. They are never recalculated.
 
 ## 5. Tie-breaks

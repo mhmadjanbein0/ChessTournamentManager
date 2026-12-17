@@ -20,6 +20,7 @@ public static class TournamentMapper
             Location = tournament.Location,
             StartDate = tournament.StartDate,
             NumberOfRounds = tournament.NumberOfRounds,
+            AllowRematches = tournament.AllowRematches,
             Status = tournament.Status,
             Players = tournament.Players.Select(p => new PlayerDto
             {
@@ -79,7 +80,8 @@ public static class TournamentMapper
                 dto.Status,
                 players,
                 rounds,
-                dto.PlayoffWinnerId);
+                dto.PlayoffWinnerId,
+                dto.AllowRematches);
         }
         catch (TournamentRuleException ex)
         {

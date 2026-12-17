@@ -11,7 +11,8 @@
                             <TextBlock Text="Print" />
                         </StackPanel>
                     </Button>
-                    <Button Content="Enter results" Style="{StaticResource PrimaryButton}" Command="{Binding EnterResultsCommand}" Margin="0" />
+                    <Button Content="Enter results" Style="{StaticResource PrimaryButton}" Command="{Binding EnterResultsCommand}" Margin="0"
+                            Visibility="{Binding CanEnterResults, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Text="Pairings" Style="{StaticResource PageTitle}" />
@@ -42,6 +43,7 @@
                     <DataGridTextColumn Binding="{Binding BlackPoints}" Width="50" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Pts" ToolTip="Points before this round" /></DataGridTextColumn.Header></DataGridTextColumn>
                     <DataGridTextColumn Header="Black" Binding="{Binding BlackText}" Width="*" MinWidth="180" />
                     <DataGridTextColumn Header="Rtg" Binding="{Binding BlackRating}" Width="60" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="80" ElementStyle="{StaticResource MutedCenterCell}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

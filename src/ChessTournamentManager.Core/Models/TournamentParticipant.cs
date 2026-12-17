@@ -17,6 +17,8 @@ public class TournamentParticipant
     private readonly List<int> _opponentIds = new();
     private readonly List<PieceColor> _colorHistory = new();
     private readonly List<PlayedGame> _playedGames = new();
+    private readonly List<Meeting> _meetings = new();
+    private readonly List<int> _byeRounds = new();
 
     public TournamentParticipant(Player player)
     {
@@ -74,6 +76,26 @@ public class TournamentParticipant
 
     public bool HasPlayed(int opponentId) => _opponentIds.Contains(opponentId);
 
+    /// <summary>How many times this player was paired against the opponent (0 = never).</summary>
+    public int TimesPlayed(int opponentId) => _opponentIds.Count(id => id == opponentId);
+
+    /// <summary>The last round in which the two players met, or 0 if they never met.</summary>
+    public int LastRoundAgainst(int opponentId) =>
+        _meetings.Where(m => m.OpponentId == opponentId).Select(m => m.RoundNumber).DefaultIfEmpty(0).Max();
+
+    /// <summary>
+    /// The colour this player had in the last game over the board against the opponent,
+    /// or null if they never played over the board.
+    /// </summary>
+    public PieceColor? LastColorAgainst(int opponentId) =>
+        _meetings.LastOrDefault(m => m.OpponentId == opponentId && m.Color != null)?.Color;
+
+    /// <summary>Number of byes received (more than 1 only when rematches are allowed).</summary>
+    public int ByeCount => _byeRounds.Count;
+
+    /// <summary>The round of the last bye, or 0 if none.</summary>
+    public int LastByeRound => _byeRounds.DefaultIfEmpty(0).Max();
+
     /// <summary>Adds one match of this player to the history.</summary>
     internal void AddMatch(Match match)
     {
@@ -84,6 +106,7 @@ public class TournamentParticipant
         if (match.IsBye)
         {
             HasReceivedBye = true;
+            _byeRounds.Add(match.RoundNumber);
             UnplayedPoints += points;
             return;
         }
@@ -93,12 +116,15 @@ public class TournamentParticipant
 
         if (match.IsForfeit)
         {
+            _meetings.Add(new Meeting(opponentId, match.RoundNumber, null));
             HasForfeitWin |= match.IsForfeitWinFor(PlayerId);
             UnplayedPoints += points;
             return; // a forfeited game has no colour and does not count as played
         }
 
-        _colorHistory.Add(match.WhitePlayerId == PlayerId ? PieceColor.White : PieceColor.Black);
+        PieceColor color = match.WhitePlayerId == PlayerId ? PieceColor.White : PieceColor.Black;
+        _colorHistory.Add(color);
+        _meetings.Add(new Meeting(opponentId, match.RoundNumber, color));
         if (!match.HasResult)
         {
             PendingGames++;
@@ -109,6 +135,9 @@ public class TournamentParticipant
         }
     }
 }
+
+/// <summary>One pairing against an opponent: the round and this player's colour (null if forfeited).</summary>
+internal record Meeting(int OpponentId, int RoundNumber, PieceColor? Color);
 
 /// <summary>One game played over the board: the round, the opponent and the points scored.</summary>
 public record PlayedGame(int RoundNumber, int OpponentId, decimal Points);

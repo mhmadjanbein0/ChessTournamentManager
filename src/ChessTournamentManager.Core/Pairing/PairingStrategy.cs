@@ -39,13 +39,13 @@ public abstract class PairingStrategy
             .ToList();
 
         // Polymorphic call: the concrete strategy does the real work.
-        PairingResult result = CreatePairings(participants, tournament.NextRoundNumber);
+        PairingResult result = CreatePairings(participants, tournament.NextRoundNumber, tournament.AllowRematches);
         if (!result.IsSuccess)
         {
             return result;
         }
 
-        string? error = FindRuleViolation(result.Pairings, participants);
+        string? error = FindRuleViolation(result.Pairings, participants, tournament.AllowRematches);
         return error == null
             ? result
             : PairingResult.Failure("The pairing engine produced an invalid pairing and it was rejected: " + error);
@@ -54,14 +54,19 @@ public abstract class PairingStrategy
     /// <summary>
     /// Implemented by each concrete pairing system.
     /// Must return the boards in order (board 1 first) with the bye, if any, last.
+    /// When <paramref name="allowRematches"/> is true, a rematch or a second bye may be used,
+    /// but only when no pairing without one exists.
     /// </summary>
-    protected abstract PairingResult CreatePairings(IReadOnlyList<TournamentParticipant> participants, int roundNumber);
+    protected abstract PairingResult CreatePairings(IReadOnlyList<TournamentParticipant> participants, int roundNumber,
+                                                    bool allowRematches = false);
 
     /// <summary>
     /// Rules that every pairing system must respect, whatever its algorithm.
-    /// Returns null when the pairings are valid.
+    /// Returns null when the pairings are valid. With <paramref name="allowRematches"/>, a
+    /// rematch and a second bye are accepted (the tournament allowed them).
     /// </summary>
-    private static string? FindRuleViolation(IReadOnlyList<BoardPairing> pairings, IReadOnlyList<TournamentParticipant> participants)
+    private static string? FindRuleViolation(IReadOnlyList<BoardPairing> pairings, IReadOnlyList<TournamentParticipant> participants,
+                                             bool allowRematches)
     {
         var byId = participants.ToDictionary(p => p.PlayerId);
         var alreadyPaired = new HashSet<int>();
@@ -82,12 +87,12 @@ public abstract class PairingStrategy
 
             if (pairing.IsBye)
             {
-                if (byId[pairing.WhitePlayerId].HasReceivedBye)
+                if (byId[pairing.WhitePlayerId].HasReceivedBye && !allowRematches)
                 {
                     return "a player would receive a second bye.";
                 }
             }
-            else if (byId[pairing.WhitePlayerId].HasPlayed(pairing.BlackPlayerId!.Value))
+            else if (byId[pairing.WhitePlayerId].HasPlayed(pairing.BlackPlayerId!.Value) && !allowRematches)
             {
                 return "two players would meet for a second time.";
             }

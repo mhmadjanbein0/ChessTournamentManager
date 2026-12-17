@@ -65,7 +65,7 @@
                     <DataGridTextColumn Header="Rk." Binding="{Binding RankText, Mode=OneWay}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
                     <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName, Mode=OneWay}" Width="*" MinWidth="190" />
                     <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId, Mode=OneWay}" Width="90" />
-                    <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, Mode=OneWay}" Width="65" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, Mode=OneWay, StringFormat={}{0:0;-0;–}}" Width="65" ElementStyle="{StaticResource MutedCenterCell}" />
                     <DataGridTextColumn Header="Pts" Binding="{Binding Points, Mode=OneWay, StringFormat={}{0:0.#}}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
                     <DataGridTextColumn Binding="{Binding BuchholzCut1, Mode=OneWay, StringFormat={}{0:0.#}}" Width="70" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="BH-C1" ToolTip="Tie-break 1: Buchholz Cut-1 (Buchholz without the weakest opponent)" /></DataGridTextColumn.Header></DataGridTextColumn>
                     <DataGridTextColumn Binding="{Binding Buchholz, Mode=OneWay, StringFormat={}{0:0.#}}" Width="60" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="BH" ToolTip="Tie-break 2: Buchholz (sum of the opponents' scores)" /></DataGridTextColumn.Header></DataGridTextColumn>

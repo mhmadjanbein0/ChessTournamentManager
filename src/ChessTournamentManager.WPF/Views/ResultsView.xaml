@@ -46,7 +46,7 @@
             </Border>
         </StackPanel>
 
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
             <WrapPanel>
                 <Button Content="Save results" Style="{StaticResource PrimaryButton}" Command="{Binding SaveResultsCommand}" />
                 <Button Content="Discard changes" Style="{StaticResource SecondaryButton}" Command="{Binding DiscardChangesCommand}" />

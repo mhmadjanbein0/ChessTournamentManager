@@ -13,40 +13,10 @@
             </Border>
         </StackPanel>
 
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="310" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Registered players (Swiss-Manager style list) -->
-            <Border Grid.Column="0" Style="{StaticResource TableFrame}">
-                <DataGrid ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True">
-                    <DataGrid.RowStyle>
-                        <Style TargetType="DataGridRow">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Player.IsWithdrawn}" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource WithdrawnBrush}" />
-                                    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DataGrid.RowStyle>
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="No." Binding="{Binding Player.Id}" Width="50" ElementStyle="{StaticResource CenterCell}" />
-                        <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName}" Width="2*" MinWidth="170" />
-                        <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId}" Width="100" />
-                        <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating}" Width="65" ElementStyle="{StaticResource CenterCell}" />
-                        <DataGridTextColumn Header="Fed" Binding="{Binding Player.Nationality}" Width="*" MinWidth="70" />
-                        <DataGridTextColumn Header="Birth" Binding="{Binding Player.DateOfBirth, StringFormat=dd/MM/yyyy}" Width="95" />
-                        <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="*" MinWidth="120" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Border>
-
+        <DockPanel>
             <!-- Add / edit form (scrolls on small screens) -->
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer DockPanel.Dock="Right" Width="310" Margin="20,0,0,0" VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
             <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0">
                 <StackPanel>
                     <TextBlock Text="Player" Style="{StaticResource SectionTitle}" Margin="0" />
@@ -97,6 +67,30 @@
                 </StackPanel>
             </Border>
             </ScrollViewer>
-        </Grid>
+
+            <!-- Registered players (Swiss-Manager style list) -->
+            <Border Style="{StaticResource TableFrame}">
+                <DataGrid ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Player.IsWithdrawn}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource WithdrawnBrush}" />
+                                    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="No." Binding="{Binding Player.Id}" Width="45" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName}" Width="2*" MinWidth="120" />
+                        <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId}" Width="90" />
+                        <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, StringFormat={}{0:0;-0;–}}" Width="55" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Fed" Binding="{Binding Player.Nationality}" Width="*" MinWidth="70" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="*" MinWidth="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+        </DockPanel>
     </DockPanel>
 </UserControl>

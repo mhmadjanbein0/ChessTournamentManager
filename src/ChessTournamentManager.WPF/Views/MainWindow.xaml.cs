@@ -16,6 +16,27 @@ public partial class MainWindow : Window
         {
             Icon = AppBranding.WindowIcon;
         }
+
+        FitToScreen();
+    }
+
+    /// <summary>
+    /// Gives the window a "restored" size that fits the screen it opens on, centred,
+    /// then opens it maximized. Without this, the restore button (next to X) went back
+    /// to a fixed 1280 x 800 window, which is taller than many laptop screens.
+    /// </summary>
+    private void FitToScreen()
+    {
+        Rect workArea = SystemParameters.WorkArea;
+
+        MinWidth = Math.Min(MinWidth, workArea.Width);
+        MinHeight = Math.Min(MinHeight, workArea.Height);
+        Width = Math.Max(MinWidth, Math.Min(1280, workArea.Width * 0.85));
+        Height = Math.Max(MinHeight, Math.Min(800, workArea.Height * 0.9));
+        Left = workArea.Left + (workArea.Width - Width) / 2;
+        Top = workArea.Top + (workArea.Height - Height) / 2;
+
+        WindowState = WindowState.Maximized;
     }
 
     /// <summary>

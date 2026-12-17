@@ -21,65 +21,130 @@ namespace ChessTournamentManager.Core.Pairing;
 ///         and the next opponent is tried.</item>
 ///   <item>Assign colours with <see cref="ColorAllocator"/>; boards are numbered in pairing order.</item>
 /// </list>
-/// If no valid pairing exists, a clear failure is returned. The no-rematch rule is never relaxed.
+/// If no valid pairing exists, a clear failure is returned.
+///
+/// Rematches (only when the tournament allows them, for small local events): the normal
+/// search above runs first, so a rematch is used only when it finds nothing. Then the search
+/// is repeated with a "rematch budget" of 1, 2, 3... games, so the round has the FEWEST
+/// possible rematches. Among old opponents, those met fewer times and longer ago are tried
+/// first. If every player already had a bye, the bye goes to the player with the fewest
+/// byes, the oldest one first.
 /// </summary>
 public class SwissPairingStrategy : PairingStrategy
 {
     /// <summary>
-    /// Safety limit for the backtracking search. Normal tournaments need only a few
+    /// Safety limit for one backtracking search. Normal tournaments need only a few
     /// hundred steps; the limit protects the UI from freezing in pathological cases.
     /// </summary>
     public const int MaxSearchSteps = 200_000;
 
     public override string Name => "Swiss System";
 
-    protected override PairingResult CreatePairings(IReadOnlyList<TournamentParticipant> participants, int roundNumber)
+    protected override PairingResult CreatePairings(IReadOnlyList<TournamentParticipant> participants, int roundNumber,
+                                                    bool allowRematches = false)
     {
         List<TournamentParticipant> ranked = RankForPairing(participants);
-        var search = new PairingSearch();
+        bool needsBye = ranked.Count % 2 == 1;
 
+        // Odd number of players: lowest-ranked eligible player first.
+        // FIDE C.04: a player who already won by forfeit should not get the bye either;
+        // such players are tried only if nobody else can take it.
+        List<TournamentParticipant> byeCandidates = ranked.Where(p => p.CanReceiveBye).Reverse()
+            .Concat(ranked.Where(p => !p.HasReceivedBye && p.HasForfeitWin).Reverse())
+            .ToList();
+
+        // 1. The normal search: no rematch, no second bye.
+        string failure;
         try
         {
-            if (ranked.Count % 2 == 0)
+            if (needsBye && byeCandidates.Count == 0)
             {
-                List<(TournamentParticipant Higher, TournamentParticipant Lower)>? pairs = search.FindPairs(ranked);
-                return pairs == null
-                    ? PairingResult.Failure(NoPairingMessage(roundNumber))
-                    : PairingResult.Success(BuildBoards(pairs, byePlayer: null));
+                failure = $"Round {roundNumber} needs a bye, but every player has already received one. " +
+                          "A player cannot receive a second bye.";
             }
-
-            // Odd number of players: lowest-ranked eligible player first.
-            // FIDE C.04: a player who already won by forfeit should not get the bye either;
-            // such players are tried only if nobody else can take it.
-            List<TournamentParticipant> byeCandidates = ranked.Where(p => p.CanReceiveBye).Reverse()
-                .Concat(ranked.Where(p => !p.HasReceivedBye && p.HasForfeitWin).Reverse())
-                .ToList();
-            if (byeCandidates.Count == 0)
+            else
             {
-                return PairingResult.Failure(
-                    $"Round {roundNumber} needs a bye, but every player has already received one. " +
-                    "A player cannot receive a second bye.");
-            }
-
-            foreach (TournamentParticipant candidate in byeCandidates)
-            {
-                List<TournamentParticipant> others = ranked.Where(p => p != candidate).ToList();
-                var pairs = search.FindPairs(others);
-                if (pairs != null)
+                List<BoardPairing>? boards = TryPairing(ranked, needsBye ? byeCandidates : null, rematchBudget: 0);
+                if (boards != null)
                 {
-                    return PairingResult.Success(BuildBoards(pairs, candidate));
+                    return PairingResult.Success(boards);
                 }
-            }
 
-            return PairingResult.Failure(NoPairingMessage(roundNumber) +
-                " (Every eligible player was tried for the bye.)");
+                failure = NoPairingMessage(roundNumber) + (needsBye ? " (Every eligible player was tried for the bye.)" : "");
+            }
         }
         catch (SearchLimitReachedException)
         {
-            return PairingResult.Failure(
-                $"Round {roundNumber}: the pairing search was stopped because it took too long " +
-                "without finding a valid pairing.");
+            failure = $"Round {roundNumber}: the pairing search was stopped because it took too long " +
+                      "without finding a valid pairing.";
         }
+
+        if (!allowRematches)
+        {
+            return PairingResult.Failure(failure);
+        }
+
+        // 2. Last resort: allow as few rematches as possible (and a second bye only if
+        //    every player already had one).
+        if (needsBye && byeCandidates.Count == 0)
+        {
+            byeCandidates = ranked
+                .Select((p, index) => (Player: p, Index: index))
+                .OrderBy(x => x.Player.ByeCount)
+                .ThenBy(x => x.Player.LastByeRound)
+                .ThenByDescending(x => x.Index) // lowest-ranked first
+                .Select(x => x.Player)
+                .ToList();
+        }
+
+        for (int budget = 0; budget <= ranked.Count / 2; budget++)
+        {
+            try
+            {
+                List<BoardPairing>? boards = TryPairing(ranked, needsBye ? byeCandidates : null, budget);
+                if (boards != null)
+                {
+                    return PairingResult.Success(boards);
+                }
+            }
+            catch (SearchLimitReachedException)
+            {
+                // Too long with this budget: a bigger budget is easier to satisfy.
+            }
+        }
+
+        return PairingResult.Failure(failure);
+    }
+
+    /// <summary>
+    /// Pairs the players with at most <paramref name="rematchBudget"/> rematches.
+    /// With <paramref name="byeCandidates"/>, each candidate is tried for the bye in order.
+    /// Returns null when impossible.
+    /// </summary>
+    private static List<BoardPairing>? TryPairing(
+        List<TournamentParticipant> ranked,
+        List<TournamentParticipant>? byeCandidates,
+        int rematchBudget)
+    {
+        var search = new PairingSearch(rematchBudget);
+
+        if (byeCandidates == null)
+        {
+            var pairs = search.FindPairs(ranked);
+            return pairs == null ? null : BuildBoards(pairs, byePlayer: null);
+        }
+
+        foreach (TournamentParticipant candidate in byeCandidates)
+        {
+            List<TournamentParticipant> others = ranked.Where(p => p != candidate).ToList();
+            var pairs = search.FindPairs(others);
+            if (pairs != null)
+            {
+                return BuildBoards(pairs, candidate);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -120,11 +185,17 @@ public class SwissPairingStrategy : PairingStrategy
 
     /// <summary>
     /// The recursive backtracking search. A separate small class keeps the step counter
-    /// of one search away from the strategy object.
+    /// and the rematch budget of one search away from the strategy object.
     /// </summary>
     private sealed class PairingSearch
     {
+        private readonly int _rematchBudget;
         private int _steps;
+
+        public PairingSearch(int rematchBudget)
+        {
+            _rematchBudget = rematchBudget;
+        }
 
         /// <summary>
         /// Pairs all players of the ranked list, or returns null if impossible.
@@ -133,12 +204,13 @@ public class SwissPairingStrategy : PairingStrategy
             List<TournamentParticipant> ranked)
         {
             var result = new List<(TournamentParticipant, TournamentParticipant)>();
-            return TryPair(ranked, result) ? result : null;
+            return TryPair(ranked, result, _rematchBudget) ? result : null;
         }
 
         private bool TryPair(
             List<TournamentParticipant> unpaired,
-            List<(TournamentParticipant Higher, TournamentParticipant Lower)> result)
+            List<(TournamentParticipant Higher, TournamentParticipant Lower)> result,
+            int rematchesLeft)
         {
             if (unpaired.Count == 0)
             {
@@ -150,20 +222,23 @@ public class SwissPairingStrategy : PairingStrategy
                 throw new SearchLimitReachedException();
             }
 
-            // Quick check: if someone has no possible opponent left, stop exploring this branch.
-            if (SomeoneHasNoOpponent(unpaired))
+            // Quick check: players with no new opponent left each need a rematch, and one
+            // rematch serves at most two of them. Stop if the budget cannot cover them.
+            int stuck = CountPlayersWithoutNewOpponent(unpaired);
+            if ((stuck + 1) / 2 > rematchesLeft)
             {
                 return false;
             }
 
             TournamentParticipant top = unpaired[0];
 
-            foreach (TournamentParticipant opponent in OrderCandidates(top, unpaired))
+            foreach (TournamentParticipant opponent in OrderCandidates(top, unpaired, rematchesLeft > 0))
             {
+                bool isRematch = top.HasPlayed(opponent.PlayerId);
                 result.Add((top, opponent));
 
                 List<TournamentParticipant> rest = unpaired.Where(p => p != top && p != opponent).ToList();
-                if (TryPair(rest, result))
+                if (TryPair(rest, result, isRematch ? rematchesLeft - 1 : rematchesLeft))
                 {
                     return true;
                 }
@@ -174,26 +249,17 @@ public class SwissPairingStrategy : PairingStrategy
             return false;
         }
 
-        private static bool SomeoneHasNoOpponent(List<TournamentParticipant> unpaired)
-        {
-            foreach (TournamentParticipant player in unpaired)
-            {
-                bool hasOpponent = unpaired.Any(other => other != player && !player.HasPlayed(other.PlayerId));
-                if (!hasOpponent)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private static int CountPlayersWithoutNewOpponent(List<TournamentParticipant> unpaired) =>
+            unpaired.Count(player => !unpaired.Any(other => other != player && !player.HasPlayed(other.PlayerId)));
 
         /// <summary>
         /// Opponents for <paramref name="top"/> in order of preference (see class summary).
+        /// Old opponents come last, and only when <paramref name="includeRematches"/> is true.
         /// </summary>
         private static IEnumerable<TournamentParticipant> OrderCandidates(
             TournamentParticipant top,
-            List<TournamentParticipant> unpaired)
+            List<TournamentParticipant> unpaired,
+            bool includeRematches)
         {
             // The score group of the top player, in ranking order (top is at index 0).
             List<TournamentParticipant> group = unpaired.Where(p => p.Points == top.Points).ToList();
@@ -212,7 +278,7 @@ public class SwissPairingStrategy : PairingStrategy
                 sameGroupOrder.Add(group[i]);
             }
 
-            // Never a rematch. Inside the score group, opponents whose colour wishes clash
+            // No rematch here. Inside the score group, opponents whose colour wishes clash
             // less come first; OrderBy is stable, so equal clash levels keep the
             // "top half vs bottom half" order above.
             IEnumerable<TournamentParticipant> allowedSameGroup = sameGroupOrder
@@ -229,7 +295,24 @@ public class SwissPairingStrategy : PairingStrategy
                 .ThenBy(x => x.Index)
                 .Select(x => x.Player);
 
-            return allowedSameGroup.Concat(allowedOthers).ToList();
+            List<TournamentParticipant> candidates = allowedSameGroup.Concat(allowedOthers).ToList();
+
+            // (c) Only when rematches are allowed: old opponents, met fewer times and
+            //     longer ago first, then nearest score.
+            if (includeRematches)
+            {
+                candidates.AddRange(unpaired
+                    .Skip(1)
+                    .Where(p => top.HasPlayed(p.PlayerId))
+                    .Select((p, index) => (Player: p, Index: index))
+                    .OrderBy(x => top.TimesPlayed(x.Player.PlayerId))
+                    .ThenBy(x => top.LastRoundAgainst(x.Player.PlayerId))
+                    .ThenBy(x => Math.Abs(x.Player.Points - top.Points))
+                    .ThenBy(x => x.Index)
+                    .Select(x => x.Player));
+            }
+
+            return candidates;
         }
     }
 

@@ -5,9 +5,8 @@
         xmlns:views="clr-namespace:ChessTournamentManager.WPF.Views"
         xmlns:services="clr-namespace:ChessTournamentManager.WPF.Services"
         Title="SwissGrid"
-        Width="1280" Height="800" MinWidth="980" MinHeight="600"
-        WindowStartupLocation="CenterScreen"
-        WindowState="Maximized"
+        MinWidth="980" MinHeight="600"
+        WindowStartupLocation="Manual"
         Background="{StaticResource PageBackgroundBrush}"
         FontFamily="Segoe UI"
         Closing="OnWindowClosing">
@@ -76,6 +75,7 @@
 
                 <TextBlock DockPanel.Dock="Top" Text="MENU" FontSize="11" FontWeight="SemiBold" Foreground="#6C7A90" Margin="30,0,0,8" />
 
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Pages}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -92,16 +92,17 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
         <!-- ===== Status bar ===== -->
         <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="20,7">
             <DockPanel>
-                <!-- Data file: folder icon + path, shortened, full path in the tooltip -->
-                <DockPanel DockPanel.Dock="Right" MaxWidth="420" ToolTip="{Binding DataFileText}">
+                <!-- Data file: folder icon + file name only, full path in the tooltip -->
+                <DockPanel DockPanel.Dock="Right" MaxWidth="420" ToolTip="{Binding DataFileText}" Background="Transparent">
                     <TextBlock DockPanel.Dock="Left" Text="&#xE8B7;" Style="{StaticResource MetaIcon}" FontSize="11" />
-                    <TextBlock Text="{Binding DataFileText}" FontSize="11.5" Foreground="{StaticResource MutedTextBrush}"
+                    <TextBlock Text="{Binding DataFileName}" FontSize="11.5" Foreground="{StaticResource MutedTextBrush}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
                 <Border Width="18" Height="18" CornerRadius="9" Background="{StaticResource AccentLightBrush}" Margin="0,0,9,0">
@@ -123,8 +124,6 @@
                     </Border>
                     <StackPanel>
                         <TextBlock Text="{Binding HeaderTitle}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="Open or create a tournament from Home." Style="{StaticResource MetaText}" Margin="0,4,0,0"
-                                   Visibility="{Binding HasNoTournament, Converter={StaticResource BoolToVisibility}}" />
                         <WrapPanel Margin="0,5,0,0" Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel Orientation="Horizontal" Visibility="{Binding HasHeaderLocation, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="&#xE81D;" Style="{StaticResource MetaIcon}" />

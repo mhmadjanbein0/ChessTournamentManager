@@ -8,12 +8,7 @@
             <!-- Current round + actions -->
             <Border Style="{StaticResource Card}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="4,1,1,1">
                 <StackPanel>
-                    <DockPanel>
-                        <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" VerticalAlignment="Top">
-                            <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentDarkBrush}" />
-                        </Border>
-                        <TextBlock Text="{Binding CurrentRoundText}" FontSize="16" FontWeight="SemiBold" />
-                    </DockPanel>
+                    <TextBlock Text="{Binding CurrentRoundText}" FontSize="16" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding NextStepText}" Style="{StaticResource MutedText}" Margin="0,4,0,12" />
 
                     <!-- Progress of the whole tournament -->

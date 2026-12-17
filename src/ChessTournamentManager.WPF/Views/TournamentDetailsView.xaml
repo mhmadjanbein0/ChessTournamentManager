@@ -20,10 +20,27 @@
                     <TextBlock Text="Start date" Style="{StaticResource FieldLabel}" />
                     <DatePicker SelectedDate="{Binding StartDate}" IsEnabled="{Binding IsEditable}" HorizontalAlignment="Left" Width="200" />
 
-                    <TextBlock Text="Rounds" Style="{StaticResource FieldLabel}" />
-                    <TextBox Text="{Binding NumberOfRoundsText, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}"
-                             Width="100" HorizontalAlignment="Left" MaxLength="2" />
-                    <TextBlock Text="{Binding MinimumPlayersHint}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding RoundsLabel}" Style="{StaticResource FieldLabel}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding NumberOfRoundsText, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}"
+                                 Width="100" MaxLength="2" />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="&#xE716;" Style="{StaticResource MetaIcon}" Margin="14,1,6,0" />
+                            <TextBlock Text="{Binding MinimumPlayersHint}" Style="{StaticResource MetaText}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <CheckBox IsChecked="{Binding AllowRematches}" IsEnabled="{Binding IsEditable}" Margin="0,18,0,0">
+                        <TextBlock Text="Allow rematches" FontWeight="SemiBold" />
+                    </CheckBox>
+                    <Border Style="{StaticResource InfoBanner}" Margin="0,8,0,0"
+                            Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="Why?" FontWeight="SemiBold" FontSize="12.5" />
+                            <TextBlock TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,0"
+                                       Text="With few players, a tournament can run out of new opponents before the last round. With this option the round can still be paired: two players meet again, with colours reversed, only when no other pairing is possible." />
+                        </StackPanel>
+                    </Border>
 
                     <WrapPanel Margin="0,20,0,0" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
                         <Button Content="Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsDefault="True" />

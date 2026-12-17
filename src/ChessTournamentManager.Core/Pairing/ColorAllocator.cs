@@ -109,7 +109,23 @@ public static class ColorAllocator
     /// <param name="boardIndex">0 for board 1, 1 for board 2, ... (used when nobody has a preference).</param>
     public static BoardPairing AssignColors(TournamentParticipant higher, TournamentParticipant lower, int boardIndex)
     {
-        PieceColor higherColor = ChooseColorForHigher(GetPreference(higher), GetPreference(lower), boardIndex);
+        ColorPreference higherPreference = GetPreference(higher);
+        ColorPreference lowerPreference = GetPreference(lower);
+        PieceColor higherColor = ChooseColorForHigher(higherPreference, lowerPreference, boardIndex);
+
+        // Rematch (only possible when the tournament allows it): reverse the colours of
+        // their last game, unless that breaks an absolute colour need of either player.
+        PieceColor? lastTime = higher.LastColorAgainst(lower.PlayerId);
+        if (lastTime != null && Opposite(lastTime.Value) != higherColor)
+        {
+            PieceColor reversed = Opposite(lastTime.Value);
+            bool higherRefuses = higherPreference.Strength == PreferenceStrength.Absolute && higherPreference.Color != reversed;
+            bool lowerRefuses = lowerPreference.Strength == PreferenceStrength.Absolute && lowerPreference.Color != Opposite(reversed);
+            if (!higherRefuses && !lowerRefuses)
+            {
+                higherColor = reversed;
+            }
+        }
 
         return higherColor == PieceColor.White
             ? new BoardPairing(higher.PlayerId, lower.PlayerId)

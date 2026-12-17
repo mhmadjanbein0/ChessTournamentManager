@@ -27,6 +27,11 @@ public class MatchRowViewModel
         {
             BlackText = "BYE";
         }
+
+        // Only possible when the tournament allows rematches.
+        Note = tournament.IsRematch(match) ? "Rematch"
+            : tournament.IsSecondBye(match) ? "2nd bye"
+            : string.Empty;
     }
 
     public Match Match { get; }
@@ -46,6 +51,9 @@ public class MatchRowViewModel
     public string BlackRating { get; } = string.Empty;
 
     public string BlackPoints { get; } = string.Empty;
+
+    /// <summary>"Rematch" or "2nd bye" when the small-tournament option was needed, else empty.</summary>
+    public string Note { get; }
 
     public string ResultText => Match.IsBye ? "+1" : Match.ResultText;
 }

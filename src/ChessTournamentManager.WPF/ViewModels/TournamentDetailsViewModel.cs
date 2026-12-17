@@ -5,7 +5,7 @@ using ChessTournamentManager.WPF.Services;
 namespace ChessTournamentManager.WPF.ViewModels;
 
 /// <summary>
-/// Tournament Details screen: name, location, start date and number of rounds.
+/// Tournament Details screen: name, location, start date, number of rounds and the rematch option.
 /// Editable only while the tournament is in the Setup state.
 /// </summary>
 public class TournamentDetailsViewModel : PageViewModel
@@ -14,6 +14,7 @@ public class TournamentDetailsViewModel : PageViewModel
     private string _location = string.Empty;
     private DateTime? _startDate;
     private string _numberOfRoundsText = string.Empty;
+    private bool _allowRematches;
 
     public TournamentDetailsViewModel(TournamentSession session, IDialogService dialogs, Action<PageKind> navigate)
         : base(session, dialogs, navigate)
@@ -68,10 +69,25 @@ public class TournamentDetailsViewModel : PageViewModel
         }
     }
 
+    /// <summary>Small-tournament option: rematches only when no other pairing exists.</summary>
+    public bool AllowRematches
+    {
+        get => _allowRematches;
+        set
+        {
+            if (SetProperty(ref _allowRematches, value))
+            {
+                OnPropertyChanged(nameof(MinimumPlayersHint));
+            }
+        }
+    }
+
     public string RoundsRangeHint => $"Between {Tournament.MinRounds} and {Tournament.MaxRounds} rounds.";
 
+    public string RoundsLabel => $"Rounds ({Tournament.MinRounds}–{Tournament.MaxRounds})";
+
     public string MinimumPlayersHint => int.TryParse(NumberOfRoundsText, out int rounds) && rounds > 0
-        ? $"1 to {Tournament.MaxRounds}. Needs at least {Math.Max(2, rounds + 1)} players."
+        ? $"At least {(AllowRematches ? 2 : Math.Max(2, rounds + 1))} players"
         : string.Empty;
 
     public override void Refresh()
@@ -82,6 +98,7 @@ public class TournamentDetailsViewModel : PageViewModel
             Location = Tournament.Location ?? string.Empty;
             StartDate = Tournament.StartDate;
             NumberOfRoundsText = Tournament.NumberOfRounds.ToString();
+            AllowRematches = Tournament.AllowRematches;
         }
 
         OnPropertyChanged(nameof(IsEditable));
@@ -109,7 +126,7 @@ public class TournamentDetailsViewModel : PageViewModel
         }
 
         ApplyChange(
-            () => tournament.UpdateDetails(Name, Location, StartDate.Value, rounds),
+            () => tournament.UpdateDetails(Name, Location, StartDate.Value, rounds, AllowRematches),
             "Tournament details updated.");
     }
 }
