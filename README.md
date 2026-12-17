@@ -199,7 +199,7 @@ Data/                        Sample tournament file
 > [!IMPORTANT]
 > The Swiss pairing logic is a documented, simplified algorithm — it is **not** a certified FIDE Dutch-system implementation.
 
-- If no pairing is possible without a rematch, the round is not generated.
+- If no pairing is possible without a rematch, the round is not generated — unless rematches are allowed for the tournament, in which case SwissGrid uses as few rematches as possible.
 - Correcting an earlier result does not affect the pairings of later rounds.
 - Supports one tournament at a time; the interface is English-only.
 
