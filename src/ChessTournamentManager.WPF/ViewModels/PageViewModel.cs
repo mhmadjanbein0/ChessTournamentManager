@@ -24,6 +24,9 @@ public abstract class PageViewModel : ViewModelBase
     /// <summary>Title shown in the navigation menu and in the page header.</summary>
     public abstract string Title { get; }
 
+    /// <summary>Icon of the menu button: a glyph of the "Segoe MDL2 Assets" font.</summary>
+    public virtual string Icon => "\uE8A5";
+
     public abstract PageKind Kind { get; }
 
     /// <summary>Whether the page can be opened in the current tournament state.</summary>

@@ -16,7 +16,11 @@ public class Player
     public const int MaxNationalityLength = 50;
     public const int MaxRating = 4000;
 
-    public Player(int id, string fullName, int rating, string? nationality = null, DateTime? dateOfBirth = null)
+    /// <summary>FIDE IDs are positive numbers of at most 10 digits.</summary>
+    public const long MaxFideId = 9_999_999_999;
+
+    public Player(int id, string fullName, int rating, string? nationality = null, DateTime? dateOfBirth = null,
+                  long? fideId = null)
     {
         if (id <= 0)
         {
@@ -24,7 +28,7 @@ public class Player
         }
 
         Id = id;
-        Update(fullName, rating, nationality, dateOfBirth);
+        Update(fullName, rating, nationality, dateOfBirth, fideId);
     }
 
     /// <summary>Unique number of the player inside the tournament (1, 2, 3, ...).</summary>
@@ -39,10 +43,54 @@ public class Player
 
     public DateTime? DateOfBirth { get; private set; }
 
+    /// <summary>The player's FIDE ID, or null when the player has none (optional).</summary>
+    public long? FideId { get; private set; }
+
+    /// <summary>
+    /// First round the player takes part in. 1 for normal entries; a late entry joins
+    /// the next round to be generated and scores 0 for the rounds before it.
+    /// </summary>
+    public int JoinedRound { get; private set; } = 1;
+
+    /// <summary>
+    /// Null while the player is in the tournament. When the player withdraws, the number of
+    /// the last round they were paired in (0 = withdrew before round 1). They are never
+    /// paired again, but their games already played still count.
+    /// </summary>
+    public int? WithdrawnAfterRound { get; private set; }
+
+    public bool IsWithdrawn => WithdrawnAfterRound != null;
+
+    /// <summary>True when the player must be paired in the given round.</summary>
+    public bool IsActiveIn(int roundNumber) =>
+        roundNumber >= JoinedRound && (WithdrawnAfterRound == null || roundNumber <= WithdrawnAfterRound);
+
+    /// <summary>Sets the round a late entry joins. Called by <see cref="Tournament"/> only.</summary>
+    internal void SetJoinedRound(int roundNumber)
+    {
+        if (roundNumber < 1)
+        {
+            throw new TournamentRuleException("The joined round must be 1 or more.");
+        }
+
+        JoinedRound = roundNumber;
+    }
+
+    /// <summary>Marks the player as withdrawn, or back in (null). Called by <see cref="Tournament"/> only.</summary>
+    internal void SetWithdrawnAfterRound(int? roundNumber)
+    {
+        if (roundNumber < 0)
+        {
+            throw new TournamentRuleException("The withdrawal round cannot be negative.");
+        }
+
+        WithdrawnAfterRound = roundNumber;
+    }
+
     /// <summary>
     /// Changes the player's information after validating every value.
     /// </summary>
-    public void Update(string fullName, int rating, string? nationality, DateTime? dateOfBirth)
+    public void Update(string fullName, int rating, string? nationality, DateTime? dateOfBirth, long? fideId = null)
     {
         string cleanName = (fullName ?? string.Empty).Trim();
         string? cleanNationality = string.IsNullOrWhiteSpace(nationality) ? null : nationality.Trim();
@@ -51,11 +99,26 @@ public class Player
         ValidateRating(rating);
         ValidateNationality(cleanNationality);
         ValidateDateOfBirth(dateOfBirth);
+        ValidateFideId(fideId);
 
+        FideId = fideId;
         FullName = cleanName;
         Rating = rating;
         Nationality = cleanNationality;
         DateOfBirth = dateOfBirth?.Date;
+    }
+
+    /// <summary>
+    /// Rebuilds a saved player, including the tournament-specific late-entry and withdrawal
+    /// information. Used by the storage layer; <see cref="Tournament.Restore"/> checks it again.
+    /// </summary>
+    public static Player Restore(int id, string fullName, int rating, string? nationality, DateTime? dateOfBirth,
+                                 long? fideId, int joinedRound, int? withdrawnAfterRound)
+    {
+        var player = new Player(id, fullName, rating, nationality, dateOfBirth, fideId);
+        player.SetJoinedRound(joinedRound);
+        player.SetWithdrawnAfterRound(withdrawnAfterRound);
+        return player;
     }
 
     public override string ToString() => $"{FullName} ({Rating})";
@@ -92,6 +155,36 @@ public class Player
         {
             throw new TournamentRuleException($"The nationality cannot be longer than {MaxNationalityLength} characters.");
         }
+    }
+
+    private static void ValidateFideId(long? fideId)
+    {
+        if (fideId != null && (fideId <= 0 || fideId > MaxFideId))
+        {
+            throw new TournamentRuleException("The FIDE ID must be a positive number of at most 10 digits.");
+        }
+    }
+
+    /// <summary>
+    /// Reads a FIDE ID typed by the user. Empty text = no FIDE ID.
+    /// Returns false when the text is not a valid FIDE ID.
+    /// </summary>
+    public static bool TryParseFideId(string? text, out long? fideId)
+    {
+        fideId = null;
+        string clean = (text ?? string.Empty).Trim();
+        if (clean.Length == 0)
+        {
+            return true;
+        }
+
+        if (clean.Length > 10 || !clean.All(char.IsAsciiDigit) || !long.TryParse(clean, out long value) || value <= 0)
+        {
+            return false;
+        }
+
+        fideId = value;
+        return true;
     }
 
     private static void ValidateDateOfBirth(DateTime? dateOfBirth)

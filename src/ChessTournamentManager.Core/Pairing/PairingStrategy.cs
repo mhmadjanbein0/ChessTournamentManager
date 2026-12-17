@@ -31,7 +31,12 @@ public abstract class PairingStrategy
             return PairingResult.Failure(problem);
         }
 
-        IReadOnlyList<TournamentParticipant> participants = tournament.GetParticipants();
+        // Only the players who must play the next round: late entries who have joined and
+        // players who have not withdrawn. Their history still includes every past game.
+        int nextRound = tournament.NextRoundNumber;
+        IReadOnlyList<TournamentParticipant> participants = tournament.GetParticipants()
+            .Where(p => p.Player.IsActiveIn(nextRound))
+            .ToList();
 
         // Polymorphic call: the concrete strategy does the real work.
         PairingResult result = CreatePairings(participants, tournament.NextRoundNumber);

@@ -27,6 +27,8 @@ public class HomeViewModel : PageViewModel
 
     public override string Title => "Home";
 
+    public override string Icon => "\uE80F";
+
     public override PageKind Kind => PageKind.Home;
 
     public override bool IsAvailable => true;

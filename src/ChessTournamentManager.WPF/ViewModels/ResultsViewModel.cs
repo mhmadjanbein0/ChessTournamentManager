@@ -7,20 +7,25 @@ using ChessTournamentManager.WPF.Services;
 namespace ChessTournamentManager.WPF.ViewModels;
 
 /// <summary>
-/// Enter Results screen. Only the current (latest) round can be edited:
-/// once the next round is generated, earlier results are locked (see Tournament.RecordResult).
+/// Results screen. One tab per round: results of ANY round can be entered or corrected
+/// while the tournament is in progress (e.g. the arbiter typed a wrong result). Correcting
+/// an older round recalculates the standings; pairings already made do not change.
 /// </summary>
 public class ResultsViewModel : PageViewModel
 {
+    private int? _selectedRoundNumber;
+
     public ResultsViewModel(TournamentSession session, IDialogService dialogs, Action<PageKind> navigate)
         : base(session, dialogs, navigate)
     {
         SaveResultsCommand = new RelayCommand(SaveResults, () => IsEditable && Rows.Any(r => r.IsModified));
-        DiscardChangesCommand = new RelayCommand(Refresh, () => Rows.Any(r => r.IsModified));
+        DiscardChangesCommand = new RelayCommand(LoadRows, () => Rows.Any(r => r.IsModified));
         GoToDashboardCommand = new RelayCommand(() => Navigate(PageKind.Dashboard));
     }
 
     public override string Title => "Results";
+
+    public override string Icon => "\uE70F";
 
     public override PageKind Kind => PageKind.Results;
 
@@ -32,51 +37,100 @@ public class ResultsViewModel : PageViewModel
 
     public ICommand GoToDashboardCommand { get; }
 
+    public ObservableCollection<RoundTab> Rounds { get; } = new();
+
     public ObservableCollection<ResultEntryRowViewModel> Rows { get; } = new();
 
-    public bool IsEditable => Tournament?.Status == TournamentStatus.InProgress && Tournament.CurrentRound != null;
+    public RoundTab? SelectedRound
+    {
+        get => Rounds.FirstOrDefault(r => r.Number == _selectedRoundNumber);
+        set
+        {
+            if (value == null || value.Number == _selectedRoundNumber)
+            {
+                return;
+            }
+
+            if (Rows.Any(r => r.IsModified) &&
+                !Dialogs.Confirm("You have results that are not saved. Leave this round and lose them?", "Unsaved results"))
+            {
+                OnPropertyChanged(nameof(SelectedRound)); // put the tab back
+                return;
+            }
+
+            _selectedRoundNumber = value.Number;
+            OnPropertyChanged(nameof(SelectedRound));
+            LoadRows();
+        }
+    }
+
+    public bool IsEditable => Tournament?.Status == TournamentStatus.InProgress && Round != null;
 
     public bool IsReadOnly => !IsEditable;
 
-    public string RoundTitle => Tournament?.CurrentRound == null
+    /// <summary>True when an older round (not the latest) is shown: saving is a correction.</summary>
+    public bool IsOlderRound => Round != null && Round != Tournament?.CurrentRound;
+
+    public string RoundTitle => Round == null
         ? "No round yet"
-        : $"Round {Tournament.CurrentRound.Number} of {Tournament.NumberOfRounds}";
+        : $"Round {Round.Number} of {Tournament!.NumberOfRounds}";
 
     public string ProgressText
     {
         get
         {
-            Round? round = Tournament?.CurrentRound;
-            if (round == null)
+            if (Round == null)
             {
                 return string.Empty;
             }
 
-            int games = round.Matches.Count(m => !m.IsBye);
-            int done = round.Matches.Count(m => !m.IsBye && m.HasResult);
+            int games = Round.Matches.Count(m => !m.IsBye);
+            int done = Round.Matches.Count(m => !m.IsBye && m.HasResult);
             string text = $"{done} of {games} game result(s) saved.";
-            return round.IsComplete ? text + " The round is complete." : text;
+            return Round.IsComplete ? text + " The round is complete." : text;
         }
     }
 
-    public string LockedText => Tournament?.Status == TournamentStatus.Completed
-        ? "The tournament is completed: results are read-only."
-        : "Only the current round can be edited. Results of earlier rounds are locked because later pairings were based on them.";
+    public string LockedText => "The tournament is completed: results are read-only.";
+
+    public string OlderRoundText =>
+        "This is an earlier round. You can correct a wrong result here: points and tie-breaks are recalculated, " +
+        "but the pairings of the later rounds stay as they are.";
+
+    private Round? Round => Tournament?.Rounds.FirstOrDefault(r => r.Number == _selectedRoundNumber);
 
     public override void Refresh()
     {
-        Rows.Clear();
-        Round? round = Tournament?.CurrentRound;
-        if (round != null && Tournament != null)
+        Rounds.Clear();
+        if (Tournament != null)
         {
-            foreach (Match match in round.Matches)
+            foreach (Round round in Tournament.Rounds)
             {
-                Rows.Add(new ResultEntryRowViewModel(match, Tournament));
+                Rounds.Add(new RoundTab(round.Number, $"Round {round.Number}", round.IsComplete));
+            }
+        }
+
+        // After a change, open the latest round (the one being played).
+        _selectedRoundNumber = Tournament?.CurrentRound?.Number;
+        OnPropertyChanged(nameof(SelectedRound));
+        LoadRows();
+    }
+
+    private void LoadRows()
+    {
+        Rows.Clear();
+        if (Round != null && Tournament != null)
+        {
+            Dictionary<int, decimal> pointsBefore = RoundHelpers.PointsBefore(Tournament, Round.Number);
+            foreach (Match match in Round.Matches)
+            {
+                Rows.Add(new ResultEntryRowViewModel(match, Tournament, pointsBefore));
             }
         }
 
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(IsReadOnly));
+        OnPropertyChanged(nameof(IsOlderRound));
         OnPropertyChanged(nameof(RoundTitle));
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(LockedText));
@@ -85,7 +139,7 @@ public class ResultsViewModel : PageViewModel
     private void SaveResults()
     {
         Tournament? tournament = Tournament;
-        Round? round = tournament?.CurrentRound;
+        Round? round = Round;
         if (tournament == null || round == null)
         {
             return;
@@ -97,7 +151,7 @@ public class ResultsViewModel : PageViewModel
         if (changed.Any(r => r.IsClearingSavedResult))
         {
             Dialogs.ShowError(
-                "A saved result cannot be removed. Choose 1-0, ½-½ or 0-1 instead, or click \"Discard changes\".",
+                "A saved result cannot be removed. Choose another result instead, or click \"Discard changes\".",
                 "Invalid result");
             return;
         }
@@ -109,12 +163,21 @@ public class ResultsViewModel : PageViewModel
         }
 
         int corrections = toSave.Count(r => r.IsCorrection);
-        if (corrections > 0 && !Dialogs.Confirm(
-                $"You are changing {corrections} result(s) that were already saved.\n\n" +
-                "Points, Buchholz and standings will be recalculated. Continue?",
-                "Confirm result correction"))
+        if (corrections > 0)
         {
-            return;
+            string details = string.Join("\n", toSave.Where(r => r.IsCorrection).Select(r =>
+                $"  Board {r.BoardNumber}: {Match.ResultToText(r.Match.Result)}  →  {Match.ResultToText(r.SelectedResult)}"));
+            string laterRounds = IsOlderRound
+                ? "\n\nRound " + (round.Number + 1) + " and later were already paired: those pairings stay unchanged."
+                : string.Empty;
+
+            if (!Dialogs.Confirm(
+                    $"You are correcting {corrections} saved result(s) of round {round.Number}:\n\n{details}\n\n" +
+                    "Points, tie-breaks and standings will be recalculated." + laterRounds + "\n\nContinue?",
+                    "Confirm result correction"))
+            {
+                return;
+            }
         }
 
         bool saved = ApplyChange(
@@ -125,12 +188,14 @@ public class ResultsViewModel : PageViewModel
                     tournament.RecordResult(round.Number, row.BoardNumber, row.SelectedResult);
                 }
             },
-            $"{toSave.Count} result(s) saved for round {round.Number}.");
+            corrections > 0
+                ? $"{toSave.Count} result(s) saved for round {round.Number} ({corrections} correction(s))."
+                : $"{toSave.Count} result(s) saved for round {round.Number}.");
 
-        if (saved && round.IsComplete)
+        if (saved && round == tournament.CurrentRound && round.IsComplete)
         {
             string next = tournament.CanComplete
-                ? "This was the last round. You can now complete the tournament from the Dashboard."
+                ? "This was the last round. You can now finish the tournament from the Dashboard."
                 : $"You can now generate round {tournament.NextRoundNumber} from the Dashboard.";
             Session.StatusMessage += $" Round {round.Number} is complete. {next}";
         }

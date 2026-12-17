@@ -67,7 +67,24 @@ public class MainViewModel : ViewModelBase
 
     public ICommand SaveCommand { get; }
 
-    public string HeaderTitle => Session.Current?.Name ?? "Chess Tournament Manager";
+    public string HeaderTitle => Session.Current?.Name ?? AppBranding.Name;
+
+    public bool HasTournament => Session.Current != null;
+
+    public string HeaderSubtitle
+    {
+        get
+        {
+            var t = Session.Current;
+            if (t == null)
+            {
+                return "No tournament open";
+            }
+
+            string place = string.IsNullOrEmpty(t.Location) ? string.Empty : $"{t.Location} · ";
+            return $"{place}{t.StartDate:d MMM yyyy} · {t.Players.Count} players · {t.NumberOfRounds} rounds";
+        }
+    }
 
     public string HeaderStatus => Session.Current?.Status switch
     {
@@ -137,6 +154,8 @@ public class MainViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HeaderTitle));
         OnPropertyChanged(nameof(HeaderStatus));
+        OnPropertyChanged(nameof(HeaderSubtitle));
+        OnPropertyChanged(nameof(HasTournament));
 
         // Buttons re-check CanExecute only after keyboard/mouse input by default;
         // ask WPF to re-check now so menu and action buttons enable immediately.

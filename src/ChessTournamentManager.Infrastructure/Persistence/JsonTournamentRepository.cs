@@ -15,8 +15,14 @@ namespace ChessTournamentManager.Infrastructure.Persistence;
 /// </summary>
 public class JsonTournamentRepository : ITournamentRepository
 {
-    /// <summary>Version of the JSON format written by this program.</summary>
-    public const int CurrentSchemaVersion = 1;
+    /// <summary>
+    /// Version of the JSON format written by this program.
+    /// 1 = version 1 of the program. 2 = SwissGrid: FIDE ID, late entries, withdrawals,
+    /// forfeit results and the arbiter's play-off decision. Format-1 files are still read.
+    /// </summary>
+    public const int CurrentSchemaVersion = 2;
+
+    public const string ApplicationName = "SwissGrid";
 
     public const string DefaultFileName = "tournament.json";
 
@@ -40,13 +46,47 @@ public class JsonTournamentRepository : ITournamentRepository
     }
 
     /// <summary>
-    /// Default location: %LOCALAPPDATA%\ChessTournamentManager\tournament.json
+    /// Default location: %LOCALAPPDATA%\SwissGrid\tournament.json
     /// (a folder of the current Windows user that is always writable).
     /// </summary>
     public static string DefaultFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        ApplicationName,
+        DefaultFileName);
+
+    /// <summary>Where version 1 ("Chess Tournament Manager") saved the tournament.</summary>
+    public static string LegacyFilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "ChessTournamentManager",
         DefaultFileName);
+
+    /// <summary>
+    /// First start of SwissGrid: if there is no SwissGrid file yet but version 1 left one,
+    /// copy it (the old file is kept untouched). Returns true when a file was copied.
+    /// </summary>
+    public static bool TryImportLegacyFile(string newFilePath, string legacyFilePath)
+    {
+        try
+        {
+            if (File.Exists(newFilePath) || !File.Exists(legacyFilePath))
+            {
+                return false;
+            }
+
+            string? directory = Path.GetDirectoryName(newFilePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.Copy(legacyFilePath, newFilePath);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false; // not important: the user can still create a new tournament
+        }
+    }
 
     public string StorageLocation => _filePath;
 
@@ -59,7 +99,7 @@ public class JsonTournamentRepository : ITournamentRepository
         var file = new TournamentFileDto
         {
             SchemaVersion = CurrentSchemaVersion,
-            Application = "Chess Tournament Manager",
+            Application = ApplicationName,
             SavedAt = DateTime.Now,
             Tournament = TournamentMapper.ToDto(tournament)
         };
@@ -131,7 +171,7 @@ public class JsonTournamentRepository : ITournamentRepository
         if (file.SchemaVersion <= 0)
         {
             throw new TournamentStorageException(
-                $"The file \"{_filePath}\" is not a Chess Tournament Manager file (no SchemaVersion).");
+                $"The file \"{_filePath}\" is not a SwissGrid tournament file (no SchemaVersion).");
         }
 
         if (file.SchemaVersion > CurrentSchemaVersion)

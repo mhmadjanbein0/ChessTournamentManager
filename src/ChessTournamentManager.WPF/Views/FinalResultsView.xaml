@@ -3,37 +3,83 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Final Results" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="{Binding SummaryText}" Style="{StaticResource MutedText}" Margin="0,0,0,14" />
-
-            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="3,0,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding PrintCommand}" ToolTip="Print the standings or save them as PDF." Margin="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE749;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Print" />
+                    </StackPanel>
+                </Button>
+                </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="{Binding WinnerLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" />
-                    <TextBlock Text="{Binding WinnerText}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding WinnerDetails}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                    <TextBlock Text="Final Results" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding SummaryText}" Style="{StaticResource MutedText}" Margin="0,0,0,14" />
+                </StackPanel>
+            </DockPanel>
+
+            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="4,1,1,1">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="34"
+                               Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,18,0" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding WinnerLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" />
+                        <TextBlock Text="{Binding WinnerText}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding WinnerDetails}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                        <Button Content="Cancel arbiter decision" Style="{StaticResource SecondaryButton}" Command="{Binding CancelDecisionCommand}"
+                                HorizontalAlignment="Left" Margin="0,10,0,0" Padding="12,5" FontSize="12"
+                                Visibility="{Binding HasArbiterDecision, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- First place still shared after every tie-break: the arbiter decides. -->
+            <Border Style="{StaticResource WarningBanner}" Padding="16,12" Margin="0,0,0,16"
+                    Visibility="{Binding NeedsArbiterDecision, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="The arbiter must decide the winner" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="These players are equal on points and on every tie-break. Organise a play-off game (e.g. blitz or Armageddon) or a drawing of lots, then record the winner here." />
+                    <StackPanel Orientation="Horizontal">
+                        <ComboBox ItemsSource="{Binding TiedForFirst}" SelectedItem="{Binding SelectedPlayoffWinner}"
+                                  DisplayMemberPath="FullName" Width="260" Margin="0,0,10,0" AutomationProperties.Name="Winner chosen by the arbiter" />
+                        <Button Content="Record winner" Style="{StaticResource PrimaryButton}" Command="{Binding DecideWinnerCommand}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>
 
-        <DataGrid ItemsSource="{Binding Standings}" IsReadOnly="True">
-            <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsTied}" Value="True">
-                            <Setter Property="Background" Value="{StaticResource TieBrush}" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </DataGrid.RowStyle>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Rank" Binding="{Binding RankText, Mode=OneWay}" Width="70" />
-                <DataGridTextColumn Header="Player" Binding="{Binding Player.FullName, Mode=OneWay}" Width="*" MinWidth="220" />
-                <DataGridTextColumn Header="Rating" Binding="{Binding Player.Rating, Mode=OneWay}" Width="80" />
-                <DataGridTextColumn Header="Points" Binding="{Binding Points, Mode=OneWay, StringFormat={}{0:0.0}}" Width="80" FontWeight="SemiBold" />
-                <DataGridTextColumn Header="Buchholz" Binding="{Binding Buchholz, Mode=OneWay, StringFormat={}{0:0.0}}" Width="90" />
-                <DataGridTextColumn Header="Games" Binding="{Binding GamesPlayed, Mode=OneWay}" Width="70" />
-                <DataGridTextColumn Header="Bye" Binding="{Binding HadBye, Mode=OneWay, Converter={StaticResource BoolToText}, ConverterParameter=Yes}" Width="60" />
-            </DataGrid.Columns>
-        </DataGrid>
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedText}" FontSize="12" Margin="0,10,0,0" Text="{Binding Explanation}" />
+
+        <Border Style="{StaticResource TableFrame}">
+            <DataGrid ItemsSource="{Binding Standings}" IsReadOnly="True">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsTied}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource TieBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsWithdrawn}" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Rk." Binding="{Binding RankText, Mode=OneWay}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
+                    <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName, Mode=OneWay}" Width="*" MinWidth="190" />
+                    <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId, Mode=OneWay}" Width="90" />
+                    <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, Mode=OneWay}" Width="55" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Pts" Binding="{Binding Points, Mode=OneWay, StringFormat={}{0:0.#}}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
+                    <DataGridTextColumn Header="TB1 BH-C1" Binding="{Binding BuchholzCut1, Mode=OneWay, StringFormat={}{0:0.#}}" Width="80" ElementStyle="{StaticResource CenterCell}" />
+                    <DataGridTextColumn Header="TB2 BH" Binding="{Binding Buchholz, Mode=OneWay, StringFormat={}{0:0.#}}" Width="65" ElementStyle="{StaticResource CenterCell}" />
+                    <DataGridTextColumn Header="TB3 SB" Binding="{Binding SonnebornBerger, Mode=OneWay, StringFormat={}{0:0.##}}" Width="65" ElementStyle="{StaticResource CenterCell}" />
+                    <DataGridTextColumn Header="TB4 DE" Binding="{Binding DirectEncounterText, Mode=OneWay}" Width="60" ElementStyle="{StaticResource CenterCell}" />
+                    <DataGridTextColumn Header="TB5 Won" Binding="{Binding Wins, Mode=OneWay}" Width="65" ElementStyle="{StaticResource CenterCell}" />
+                    <DataGridTextColumn Header="Games" Binding="{Binding GamesPlayed, Mode=OneWay}" Width="60" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Bye" Binding="{Binding HadBye, Mode=OneWay, Converter={StaticResource BoolToText}, ConverterParameter=Yes}" Width="45" ElementStyle="{StaticResource MutedCenterCell}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
     </DockPanel>
 </UserControl>

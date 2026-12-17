@@ -7,23 +7,40 @@ namespace ChessTournamentManager.Core.Standings;
 /// </summary>
 public class StandingEntry
 {
-    public StandingEntry(int rank, bool isTied, Player player, decimal points, decimal buchholz, int gamesPlayed, bool hadBye)
+    public StandingEntry(
+        int rank,
+        bool isTied,
+        Player player,
+        decimal points,
+        decimal buchholzCut1,
+        decimal buchholz,
+        decimal sonnebornBerger,
+        decimal? directEncounter,
+        int wins,
+        int gamesPlayed,
+        bool hadBye,
+        bool decidedByArbiter)
     {
         Rank = rank;
         IsTied = isTied;
         Player = player;
         Points = points;
+        BuchholzCut1 = buchholzCut1;
         Buchholz = buchholz;
+        SonnebornBerger = sonnebornBerger;
+        DirectEncounter = directEncounter;
+        Wins = wins;
         GamesPlayed = gamesPlayed;
         HadBye = hadBye;
+        DecidedByArbiter = decidedByArbiter;
     }
 
     /// <summary>
-    /// Shared ("1-2-2-4") ranking: players equal on points AND Buchholz get the same rank.
+    /// Shared ("1-2-2-4") ranking: players equal on points AND every tie-break share the same rank.
     /// </summary>
     public int Rank { get; }
 
-    /// <summary>True when at least one other player has exactly the same points and Buchholz.</summary>
+    /// <summary>True when at least one other player is equal on points and on every tie-break.</summary>
     public bool IsTied { get; }
 
     /// <summary>Rank for display, e.g. "2=" when tied.</summary>
@@ -33,9 +50,30 @@ public class StandingEntry
 
     public decimal Points { get; }
 
+    /// <summary>Tie-break 1: Buchholz without the weakest opponent.</summary>
+    public decimal BuchholzCut1 { get; }
+
+    /// <summary>Tie-break 2: sum of the opponents' scores.</summary>
     public decimal Buchholz { get; }
 
+    /// <summary>Tie-break 3: Sonneborn-Berger.</summary>
+    public decimal SonnebornBerger { get; }
+
+    /// <summary>Tie-break 4: points in the games between the tied players; null when not applicable.</summary>
+    public decimal? DirectEncounter { get; }
+
+    public string DirectEncounterText => DirectEncounter?.ToString("0.#") ?? "–";
+
+    /// <summary>Tie-break 5: games won over the board.</summary>
+    public int Wins { get; }
+
+    /// <summary>Games played over the board.</summary>
     public int GamesPlayed { get; }
 
     public bool HadBye { get; }
+
+    public bool IsWithdrawn => Player.IsWithdrawn;
+
+    /// <summary>True for the player the arbiter chose when first place stayed shared.</summary>
+    public bool DecidedByArbiter { get; }
 }

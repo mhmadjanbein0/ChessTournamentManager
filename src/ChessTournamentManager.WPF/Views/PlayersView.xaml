@@ -5,8 +5,11 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Players" Style="{StaticResource PageTitle}" />
             <TextBlock Text="{Binding PlayerCountText}" Style="{StaticResource MutedText}" Margin="0,0,0,12" />
+            <Border Style="{StaticResource InfoBanner}" Visibility="{Binding IsStarted, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock TextWrapping="Wrap" Text="{Binding StartedText}" />
+            </Border>
             <Border Style="{StaticResource WarningBanner}" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock TextWrapping="Wrap" Text="The tournament has started. Players can no longer be added, edited or removed." />
+                <TextBlock TextWrapping="Wrap" Text="The tournament is finished. The player list is read-only." />
             </Border>
         </StackPanel>
 
@@ -14,33 +17,61 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="310" />
             </Grid.ColumnDefinitions>
 
-            <!-- Registered players -->
-            <DataGrid Grid.Column="0" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}" IsReadOnly="True">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50" />
-                    <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="2*" MinWidth="160" />
-                    <DataGridTextColumn Header="Rating" Binding="{Binding Rating}" Width="80" />
-                    <DataGridTextColumn Header="Nationality" Binding="{Binding Nationality}" Width="*" MinWidth="100" />
-                    <DataGridTextColumn Header="Date of birth" Binding="{Binding DateOfBirth, StringFormat=dd/MM/yyyy}" Width="110" />
-                </DataGrid.Columns>
-            </DataGrid>
+            <!-- Registered players (Swiss-Manager style list) -->
+            <Border Grid.Column="0" Style="{StaticResource TableFrame}">
+                <DataGrid ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Player.IsWithdrawn}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource WithdrawnBrush}" />
+                                    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="No." Binding="{Binding Player.Id}" Width="50" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName}" Width="2*" MinWidth="170" />
+                        <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId}" Width="100" />
+                        <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating}" Width="65" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Fed" Binding="{Binding Player.Nationality}" Width="*" MinWidth="70" />
+                        <DataGridTextColumn Header="Birth" Binding="{Binding Player.DateOfBirth, StringFormat=dd/MM/yyyy}" Width="95" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="*" MinWidth="120" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
 
-            <!-- Add / edit form -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0">
+            <!-- Add / edit form (scrolls on small screens) -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0">
                 <StackPanel>
                     <TextBlock Text="Player" Style="{StaticResource SectionTitle}" Margin="0" />
-                    <TextBlock Style="{StaticResource MutedText}" FontSize="12" Text="Select a row to edit it." />
+                    <TextBlock Style="{StaticResource MutedText}" FontSize="12" Text="Select a row to edit it, or fill the form and click Add." />
 
-                    <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="Full name" Style="{StaticResource FieldLabel}" />
                     <TextBox Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}" MaxLength="100" />
 
-                    <TextBlock Text="Rating (0 if unrated)" Style="{StaticResource FieldLabel}" />
-                    <TextBox Text="{Binding RatingText, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}" MaxLength="4" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Rating (0 = unrated)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding RatingText, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}" MaxLength="4" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="FIDE ID (optional)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding FideIdText, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}" MaxLength="10" />
+                        </StackPanel>
+                    </Grid>
 
-                    <TextBlock Text="Nationality (optional)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="Federation / nationality (optional)" Style="{StaticResource FieldLabel}" />
                     <TextBox Text="{Binding Nationality, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsEditable, Converter={StaticResource InverseBool}}" MaxLength="50" />
 
                     <TextBlock Text="Date of birth (optional)" Style="{StaticResource FieldLabel}" />
@@ -49,11 +80,24 @@
                     <WrapPanel Margin="0,18,0,0">
                         <Button Content="Add" Style="{StaticResource PrimaryButton}" Command="{Binding AddCommand}" Margin="0,0,8,8" />
                         <Button Content="Update" Style="{StaticResource SecondaryButton}" Command="{Binding UpdateCommand}" Margin="0,0,8,8" />
-                        <Button Content="Remove" Style="{StaticResource DangerButton}" Command="{Binding RemoveCommand}" Margin="0,0,8,8" />
                         <Button Content="Clear" Style="{StaticResource SecondaryButton}" Command="{Binding ClearFormCommand}" Margin="0,0,8,8" />
+                        <Button Content="Remove" Style="{StaticResource DangerButton}" Command="{Binding RemoveCommand}" Margin="0,0,8,8"
+                                ToolTip="Delete a player who has not been paired yet." />
                     </WrapPanel>
+
+                    <StackPanel Visibility="{Binding IsStarted, Converter={StaticResource BoolToVisibility}}">
+                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,10" />
+                        <TextBlock Text="During the tournament" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <WrapPanel>
+                            <Button Content="Withdraw" Style="{StaticResource DangerButton}" Command="{Binding WithdrawCommand}" Margin="0,0,8,8"
+                                    ToolTip="The player leaves: not paired in the next rounds, games already played still count." />
+                            <Button Content="Cancel withdrawal" Style="{StaticResource SecondaryButton}" Command="{Binding ReinstateCommand}" Margin="0,0,8,8"
+                                    ToolTip="Possible only before the next round is generated." />
+                        </WrapPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
+            </ScrollViewer>
         </Grid>
     </DockPanel>
 </UserControl>

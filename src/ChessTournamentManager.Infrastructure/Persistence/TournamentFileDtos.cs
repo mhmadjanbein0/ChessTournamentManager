@@ -40,6 +40,9 @@ public class TournamentDto
     public List<PlayerDto>? Players { get; set; }
 
     public List<RoundDto>? Rounds { get; set; }
+
+    /// <summary>Format 2: the winner chosen by the arbiter when first place stayed shared.</summary>
+    public int? PlayoffWinnerId { get; set; }
 }
 
 public class PlayerDto
@@ -53,6 +56,15 @@ public class PlayerDto
     public string? Nationality { get; set; }
 
     public DateTime? DateOfBirth { get; set; }
+
+    /// <summary>Format 2: optional FIDE ID.</summary>
+    public long? FideId { get; set; }
+
+    /// <summary>Format 2: first round of a late entry (missing in format 1 = round 1).</summary>
+    public int? JoinedRound { get; set; }
+
+    /// <summary>Format 2: last round played before withdrawing; null = still playing.</summary>
+    public int? WithdrawnAfterRound { get; set; }
 }
 
 public class RoundDto

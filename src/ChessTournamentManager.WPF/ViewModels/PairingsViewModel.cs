@@ -17,7 +17,12 @@ public class PairingsViewModel : PageViewModel
         : base(session, dialogs, navigate)
     {
         EnterResultsCommand = new RelayCommand(() => Navigate(PageKind.Results));
+        PrintCommand = new RelayCommand(Print, () => SelectedRound != null);
     }
+
+    public ICommand PrintCommand { get; }
+
+    public override string Icon => "\uE8FD";
 
     public override string Title => "Pairings";
 
@@ -27,17 +32,19 @@ public class PairingsViewModel : PageViewModel
 
     public ICommand EnterResultsCommand { get; }
 
-    public ObservableCollection<int> RoundNumbers { get; } = new();
+    public ObservableCollection<RoundTab> Rounds { get; } = new();
 
     public ObservableCollection<MatchRowViewModel> Matches { get; } = new();
 
-    public int? SelectedRoundNumber
+    public RoundTab? SelectedTab
     {
-        get => _selectedRoundNumber;
+        get => Rounds.FirstOrDefault(r => r.Number == _selectedRoundNumber);
         set
         {
-            if (SetProperty(ref _selectedRoundNumber, value))
+            if (value != null && value.Number != _selectedRoundNumber)
             {
+                _selectedRoundNumber = value.Number;
+                OnPropertyChanged(nameof(SelectedTab));
                 LoadMatches();
             }
         }
@@ -55,26 +62,26 @@ public class PairingsViewModel : PageViewModel
 
             int games = round.Matches.Count(m => !m.IsBye);
             string status = round.IsComplete ? "complete" : $"{round.MissingResultCount} result(s) missing";
-            return $"{games} games, {status}";
+            return $"Round {round.Number} of {Tournament!.NumberOfRounds}: {games} games, {status}";
         }
     }
 
-    private Round? SelectedRound => Tournament?.Rounds.FirstOrDefault(r => r.Number == SelectedRoundNumber);
+    private Round? SelectedRound => Tournament?.Rounds.FirstOrDefault(r => r.Number == _selectedRoundNumber);
 
     public override void Refresh()
     {
-        RoundNumbers.Clear();
+        Rounds.Clear();
         if (Tournament != null)
         {
             foreach (Round round in Tournament.Rounds)
             {
-                RoundNumbers.Add(round.Number);
+                Rounds.Add(new RoundTab(round.Number, $"Round {round.Number}", round.IsComplete));
             }
         }
 
         // Always show the latest round after a refresh (e.g. a new round was just generated).
         _selectedRoundNumber = Tournament?.CurrentRound?.Number;
-        OnPropertyChanged(nameof(SelectedRoundNumber));
+        OnPropertyChanged(nameof(SelectedTab));
         LoadMatches();
     }
 
@@ -84,12 +91,21 @@ public class PairingsViewModel : PageViewModel
         Round? round = SelectedRound;
         if (round != null && Tournament != null)
         {
+            Dictionary<int, decimal> pointsBefore = RoundHelpers.PointsBefore(Tournament, round.Number);
             foreach (Match match in round.Matches)
             {
-                Matches.Add(new MatchRowViewModel(match, Tournament));
+                Matches.Add(new MatchRowViewModel(match, Tournament, pointsBefore));
             }
         }
 
         OnPropertyChanged(nameof(RoundInfo));
+    }
+
+    private void Print()
+    {
+        if (Tournament != null && SelectedRound != null)
+        {
+            PrintService.PrintPairings(Tournament, SelectedRound);
+        }
     }
 }

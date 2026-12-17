@@ -22,10 +22,18 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
 
-        // Storage: JSON text file in %LOCALAPPDATA%\ChessTournamentManager\tournament.json
-        ITournamentRepository repository = new JsonTournamentRepository(JsonTournamentRepository.DefaultFilePath);
+        // Storage: JSON text file in %LOCALAPPDATA%\SwissGrid\tournament.json.
+        // On the first start, a tournament saved by version 1 is copied over.
+        // "SwissGrid.exe --data <file>" uses another file (e.g. for a second tournament or for tests).
+        string dataFile = GetDataFileArgument(e.Args) ?? JsonTournamentRepository.DefaultFilePath;
+        if (dataFile == JsonTournamentRepository.DefaultFilePath)
+        {
+            JsonTournamentRepository.TryImportLegacyFile(dataFile, JsonTournamentRepository.LegacyFilePath);
+        }
 
-        // Version 1 uses exactly one pairing system: Swiss. The service only knows the
+        ITournamentRepository repository = new JsonTournamentRepository(dataFile);
+
+        // SwissGrid uses exactly one pairing system: Swiss. The service only knows the
         // abstract PairingStrategy type.
         PairingStrategy pairingStrategy = new SwissPairingStrategy();
         var tournamentService = new TournamentService(pairingStrategy);
@@ -40,6 +48,12 @@ public partial class App : Application
         var window = new MainWindow { DataContext = mainViewModel };
         MainWindow = window;
         window.Show();
+    }
+
+    private static string? GetDataFileArgument(string[] args)
+    {
+        int index = Array.FindIndex(args, a => a.Equals("--data", StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 
     /// <summary>

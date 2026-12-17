@@ -18,5 +18,14 @@ public enum MatchResult
     BlackWin,
 
     /// <summary>The player had no opponent this round and receives 1 point automatically.</summary>
-    Bye
+    Bye,
+
+    /// <summary>+ / - : Black did not come; White wins by forfeit (1 point, game not played).</summary>
+    WhiteForfeitWin,
+
+    /// <summary>- / + : White did not come; Black wins by forfeit (1 point, game not played).</summary>
+    BlackForfeitWin,
+
+    /// <summary>- / - : neither player came; both receive 0 points.</summary>
+    DoubleForfeit
 }

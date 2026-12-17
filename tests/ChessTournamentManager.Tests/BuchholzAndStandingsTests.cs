@@ -57,7 +57,7 @@ public class BuchholzAndStandingsTests
     }
 
     [Fact]
-    public void Buchholz_DoesNotCountAByeAsAnOpponent()
+    public void Buchholz_CountsAByeAsADummyOpponentWithTheOwnScore()
     {
         // 3 players. R1: P1-P2 1-0, P3 bye. R2: P3-P1 ½-½, P2 bye.
         Tournament t = TestData.CreateTournament(3, 2);
@@ -66,9 +66,11 @@ public class BuchholzAndStandingsTests
 
         var s = StandingsByName(t);
 
+        // FIDE C.07 (2023) art. 16.4: an unplayed round counts as a game against a dummy
+        // opponent who has the same final score as the player.
         Assert.Equal(2.5m, s["P1"].Buchholz); // P2 (1) + P3 (1.5)
-        Assert.Equal(1.5m, s["P2"].Buchholz); // only P1 (1.5); the bye adds nothing
-        Assert.Equal(1.5m, s["P3"].Buchholz); // only P1 (1.5); the bye adds nothing
+        Assert.Equal(2.5m, s["P2"].Buchholz); // P1 (1.5) + dummy (own 1)
+        Assert.Equal(3.0m, s["P3"].Buchholz); // P1 (1.5) + dummy (own 1.5)
         Assert.Equal(1, s["P2"].GamesPlayed);
         Assert.True(s["P2"].HadBye);
     }

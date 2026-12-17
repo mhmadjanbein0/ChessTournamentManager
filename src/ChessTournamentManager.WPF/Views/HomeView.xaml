@@ -3,7 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Text="Home" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
+            <TextBlock Text="Welcome to SwissGrid" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource MutedText}" FontSize="14" Margin="0,0,0,16"
+                       Text="A Swiss-system manager for local chess tournaments, such as a club or school event with 20 to 30 players. Register the players, generate the pairings round by round, enter the results, and publish standings with FIDE tie-breaks." />
+
+            <!-- How it works -->
+            <Border Style="{StaticResource InfoBanner}" Padding="14,10" Margin="0,0,0,16">
+                <TextBlock TextWrapping="Wrap" LineHeight="20">
+                    <Run FontWeight="SemiBold" Text="How it works: " />
+                    <Run Text="1. Tournament details  ›  2. Players  ›  3. Start  ›  4. Pairings  ›  5. Results  ›  6. Standings  ›  7. Finish. Only the Swiss system is used; everything is saved automatically." />
+                </TextBlock>
+            </Border>
 
             <!-- Current tournament -->
             <Border Style="{StaticResource Card}">

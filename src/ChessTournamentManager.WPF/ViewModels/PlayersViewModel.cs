@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using ChessTournamentManager.Core.Enums;
 using ChessTournamentManager.Core.Models;
 using ChessTournamentManager.WPF.Services;
 
@@ -7,7 +8,8 @@ namespace ChessTournamentManager.WPF.ViewModels;
 
 /// <summary>
 /// Player Registration screen: a DataGrid of registered players and a form to
-/// add, edit or remove a player. Registration is locked once the tournament starts.
+/// add, edit or remove a player. After the start: late entries, corrections of the
+/// player's information, and withdrawal. Everything is locked once the tournament is finished.
 /// </summary>
 public class PlayersViewModel : PageViewModel
 {
@@ -16,23 +18,30 @@ public class PlayersViewModel : PageViewModel
     private string _ratingText = "0";
     private string _nationality = string.Empty;
     private DateTime? _dateOfBirth;
+    private string _fideIdText = string.Empty;
 
     public PlayersViewModel(TournamentSession session, IDialogService dialogs, Action<PageKind> navigate)
         : base(session, dialogs, navigate)
     {
-        AddCommand = new RelayCommand(AddPlayer, () => IsEditable);
+        AddCommand = new RelayCommand(AddPlayer, () => Tournament?.CanAddPlayers == true);
         UpdateCommand = new RelayCommand(UpdatePlayer, () => IsEditable && SelectedPlayer != null);
-        RemoveCommand = new RelayCommand(RemovePlayer, () => IsEditable && SelectedPlayer != null);
+        RemoveCommand = new RelayCommand(RemovePlayer, () => CanRemoveSelected);
+        WithdrawCommand = new RelayCommand(WithdrawPlayer,
+            () => Tournament?.Status == TournamentStatus.InProgress && SelectedPlayer is { IsWithdrawn: false });
+        ReinstateCommand = new RelayCommand(ReinstatePlayer,
+            () => Tournament?.Status == TournamentStatus.InProgress && SelectedPlayer?.WithdrawnAfterRound == Tournament.Rounds.Count);
         ClearFormCommand = new RelayCommand(ClearForm, () => IsEditable);
     }
 
     public override string Title => "Players";
 
+    public override string Icon => "\uE716";
+
     public override PageKind Kind => PageKind.Players;
 
     public override bool IsAvailable => Tournament != null;
 
-    public ObservableCollection<Player> Players { get; } = new();
+    public ObservableCollection<PlayerRow> Players { get; } = new();
 
     public ICommand AddCommand { get; }
 
@@ -42,9 +51,24 @@ public class PlayersViewModel : PageViewModel
 
     public ICommand ClearFormCommand { get; }
 
-    public bool IsEditable => Tournament?.IsSetup == true;
+    public ICommand WithdrawCommand { get; }
 
-    public bool IsLocked => Tournament != null && !Tournament.IsSetup;
+    public ICommand ReinstateCommand { get; }
+
+    /// <summary>The form can be used until the tournament is finished.</summary>
+    public bool IsEditable => Tournament != null && Tournament.Status != TournamentStatus.Completed;
+
+    public bool IsLocked => Tournament?.Status == TournamentStatus.Completed;
+
+    public bool IsStarted => Tournament?.Status == TournamentStatus.InProgress;
+
+    public string StartedText => Tournament?.CanAddLateEntry == true
+        ? $"The tournament has started. \"Add\" registers a late entry who joins round {Tournament.NextRoundNumber} with 0 points. " +
+          "A player who leaves must be withdrawn: they are not paired anymore, their games still count."
+        : "The tournament has started and every round is generated: no late entry is possible. A player who leaves can still be withdrawn.";
+
+    private bool CanRemoveSelected => Tournament != null && SelectedPlayer != null &&
+        (Tournament.IsSetup || (IsStarted && SelectedPlayer.JoinedRound > Tournament.Rounds.Count));
 
     public string PlayerCountText
     {
@@ -55,8 +79,10 @@ public class PlayersViewModel : PageViewModel
                 return string.Empty;
             }
 
-            int count = Tournament.Players.Count;
-            string text = $"{count} registered, at least {Tournament.MinimumPlayers} needed for {Tournament.NumberOfRounds} rounds.";
+            int count = Tournament.Players.Count(p => !p.IsWithdrawn);
+            int withdrawn = Tournament.Players.Count(p => p.IsWithdrawn);
+            string text = $"{count} player(s) in the tournament" + (withdrawn > 0 ? $", {withdrawn} withdrawn" : string.Empty) +
+                          (Tournament.IsSetup ? $". At least {Tournament.MinimumPlayers} needed for {Tournament.NumberOfRounds} rounds." : ".");
             if (count % 2 == 1)
             {
                 text += " Odd number of players: one player receives a bye (1 point) each round.";
@@ -76,10 +102,26 @@ public class PlayersViewModel : PageViewModel
             {
                 FullName = value.FullName;
                 RatingText = value.Rating.ToString();
+                FideIdText = value.FideId?.ToString() ?? string.Empty;
                 Nationality = value.Nationality ?? string.Empty;
                 DateOfBirth = value.DateOfBirth;
             }
+
+            OnPropertyChanged(nameof(SelectedRow));
         }
+    }
+
+    /// <summary>The selected DataGrid row (wraps <see cref="SelectedPlayer"/>).</summary>
+    public PlayerRow? SelectedRow
+    {
+        get => Players.FirstOrDefault(r => r.Player == _selectedPlayer);
+        set => SelectedPlayer = value?.Player;
+    }
+
+    public string FideIdText
+    {
+        get => _fideIdText;
+        set => SetProperty(ref _fideIdText, value);
     }
 
     public string FullName
@@ -115,27 +157,39 @@ public class PlayersViewModel : PageViewModel
         {
             foreach (Player player in Tournament.Players.OrderBy(p => p.Id))
             {
-                Players.Add(player);
+                Players.Add(new PlayerRow(player));
             }
         }
 
-        _selectedPlayer = Players.FirstOrDefault(p => p.Id == selectedId);
+        _selectedPlayer = Players.FirstOrDefault(r => r.Player.Id == selectedId)?.Player;
         OnPropertyChanged(nameof(SelectedPlayer));
+        OnPropertyChanged(nameof(SelectedRow));
         OnPropertyChanged(nameof(PlayerCountText));
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(IsStarted));
+        OnPropertyChanged(nameof(StartedText));
     }
 
     private void AddPlayer()
     {
         Tournament? tournament = Tournament;
-        if (tournament == null || !TryReadRating(out int rating))
+        if (tournament == null || !TryReadRating(out int rating) || !TryReadFideId(out long? fideId))
         {
             return;
         }
 
-        if (ApplyChange(() => tournament.AddPlayer(FullName, rating, Nationality, DateOfBirth),
-                $"Player \"{FullName.Trim()}\" added."))
+        bool late = !tournament.IsSetup;
+        if (late && !Dialogs.Confirm(
+                $"Register \"{FullName.Trim()}\" as a late entry?\n\nThe player joins round {tournament.NextRoundNumber} " +
+                "and scores 0 points for the rounds already played.",
+                "Late entry"))
+        {
+            return;
+        }
+
+        if (ApplyChange(() => tournament.AddPlayer(FullName, rating, Nationality, DateOfBirth, fideId),
+                late ? $"Late entry \"{FullName.Trim()}\" added for round {tournament.NextRoundNumber}." : $"Player \"{FullName.Trim()}\" added."))
         {
             ClearForm();
         }
@@ -145,12 +199,12 @@ public class PlayersViewModel : PageViewModel
     {
         Tournament? tournament = Tournament;
         Player? player = SelectedPlayer;
-        if (tournament == null || player == null || !TryReadRating(out int rating))
+        if (tournament == null || player == null || !TryReadRating(out int rating) || !TryReadFideId(out long? fideId))
         {
             return;
         }
 
-        ApplyChange(() => tournament.UpdatePlayer(player.Id, FullName, rating, Nationality, DateOfBirth),
+        ApplyChange(() => tournament.UpdatePlayer(player.Id, FullName, rating, Nationality, DateOfBirth, fideId),
             $"Player \"{FullName.Trim()}\" updated.");
     }
 
@@ -174,12 +228,54 @@ public class PlayersViewModel : PageViewModel
         }
     }
 
+    private void WithdrawPlayer()
+    {
+        Tournament? tournament = Tournament;
+        Player? player = SelectedPlayer;
+        if (tournament == null || player == null)
+        {
+            return;
+        }
+
+        bool hasOpenGame = tournament.CurrentRound?.Matches.Any(m => !m.HasResult && m.Involves(player.Id)) == true;
+        string message = $"Withdraw \"{player.FullName}\" from the tournament?\n\n" +
+                         "The player will not be paired in the next rounds. Games already played still count." +
+                         (hasOpenGame ? "\n\nThe player still has a game without result in the current round: enter it as a forfeit (-/+ or +/-)." : string.Empty);
+
+        if (Dialogs.Confirm(message, "Withdraw player"))
+        {
+            ApplyChange(() => tournament.WithdrawPlayer(player.Id), $"\"{player.FullName}\" withdrawn.");
+        }
+    }
+
+    private void ReinstatePlayer()
+    {
+        Tournament? tournament = Tournament;
+        Player? player = SelectedPlayer;
+        if (tournament != null && player != null)
+        {
+            ApplyChange(() => tournament.ReinstatePlayer(player.Id), $"The withdrawal of \"{player.FullName}\" was cancelled.");
+        }
+    }
+
+    private bool TryReadFideId(out long? fideId)
+    {
+        if (Player.TryParseFideId(FideIdText, out fideId))
+        {
+            return true;
+        }
+
+        Dialogs.ShowError("The FIDE ID must contain digits only (at most 10). Leave it empty if the player has none.", "Invalid player");
+        return false;
+    }
+
     private void ClearForm()
     {
         _selectedPlayer = null;
         OnPropertyChanged(nameof(SelectedPlayer));
         FullName = string.Empty;
         RatingText = "0";
+        FideIdText = string.Empty;
         Nationality = string.Empty;
         DateOfBirth = null;
     }
@@ -194,4 +290,19 @@ public class PlayersViewModel : PageViewModel
         Dialogs.ShowError(error + " Use 0 for an unrated player.", "Invalid player");
         return false;
     }
+}
+
+/// <summary>One line of the players table: the player and a readable status.</summary>
+public class PlayerRow
+{
+    public PlayerRow(Player player)
+    {
+        Player = player;
+    }
+
+    public Player Player { get; }
+
+    public string StatusText => Player.IsWithdrawn
+        ? (Player.WithdrawnAfterRound == 0 ? "Withdrawn" : $"Withdrawn after R{Player.WithdrawnAfterRound}")
+        : Player.JoinedRound > 1 ? $"Late entry (R{Player.JoinedRound})" : "Playing";
 }

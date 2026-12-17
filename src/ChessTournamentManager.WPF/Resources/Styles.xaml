@@ -2,37 +2,55 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:conv="clr-namespace:ChessTournamentManager.WPF.Converters">
 
+    <!--
+        SwissGrid look: a dark navy menu, white cards, and dense tables laid out like
+        Swiss-Manager (the reference program of arbiters), with a modern finish.
+        To match the logo, change the colours of this block only.
+    -->
+
     <!-- ============ Colours ============ -->
-    <SolidColorBrush x:Key="SidebarBrush" Color="#1E293B" />
-    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#334155" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
-    <SolidColorBrush x:Key="AccentDarkBrush" Color="#1D4ED8" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
-    <SolidColorBrush x:Key="SuccessBrush" Color="#16A34A" />
-    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F1F5F9" />
+    <Color x:Key="AccentColor">#0E8A5F</Color>
+    <SolidColorBrush x:Key="SidebarBrush" Color="#0F1B2D" />
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#1B2B44" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#AEB9CA" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentDarkBrush" Color="#0B6B4A" />
+    <SolidColorBrush x:Key="AccentLightBrush" Color="#E3F4EC" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#C8352B" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="#0E8A5F" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#C98A04" />
+    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F3F5F8" />
     <SolidColorBrush x:Key="CardBrush" Color="White" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="TextBrush" Color="#0F172A" />
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#64748B" />
-    <SolidColorBrush x:Key="TieBrush" Color="#FEF3C7" />
-    <SolidColorBrush x:Key="ByeBrush" Color="#E0F2FE" />
-    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#EFF6FF" />
-    <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFF7ED" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#E1E6ED" />
+    <SolidColorBrush x:Key="StrongBorderBrush" Color="#C9D1DC" />
+    <SolidColorBrush x:Key="TextBrush" Color="#13202F" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#66738A" />
+    <SolidColorBrush x:Key="TableHeaderBrush" Color="#EDF1F6" />
+    <SolidColorBrush x:Key="AlternateRowBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="SelectedRowBrush" Color="#D6EEE3" />
+    <SolidColorBrush x:Key="TieBrush" Color="#FFF4D1" />
+    <SolidColorBrush x:Key="ByeBrush" Color="#E7F1FB" />
+    <SolidColorBrush x:Key="WithdrawnBrush" Color="#F1F2F4" />
+    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#EAF6F0" />
+    <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFF7E3" />
+
+    <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     <conv:InverseBooleanConverter x:Key="InverseBool" />
     <conv:BooleanToTextConverter x:Key="BoolToText" />
+    <conv:BothTrueToVisibilityConverter x:Key="BothTrueToVisibility" />
 
     <!-- ============ Text ============ -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Margin" Value="0,0,0,2" />
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Margin" Value="0,0,0,10" />
@@ -46,7 +64,28 @@
     <Style x:Key="FieldLabel" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+
+    <!-- Small upper-case label above a number on the dashboard cards. -->
+    <Style x:Key="StatLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+
+    <Style x:Key="StatValue" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="StatNote" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
 
     <!-- ============ Containers ============ -->
@@ -54,9 +93,24 @@
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+
+    <!-- Small card of the dashboard statistics grid. -->
+    <Style x:Key="StatCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="Margin" Value="0,0,12,12" />
+    </Style>
+
+    <!-- Frame around a table, so tables look the same on every page. -->
+    <Style x:Key="TableFrame" TargetType="Border">
+        <Setter Property="Background" Value="White" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="1" />
     </Style>
 
     <!-- Short note with a coloured bar on the left. -->
@@ -64,24 +118,35 @@
         <Setter Property="Background" Value="{StaticResource InfoBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
         <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="Margin" Value="0,0,0,12" />
     </Style>
 
     <Style x:Key="WarningBanner" TargetType="Border" BasedOn="{StaticResource InfoBanner}">
         <Setter Property="Background" Value="{StaticResource WarningBackgroundBrush}" />
-        <Setter Property="BorderBrush" Value="#D97706" />
+        <Setter Property="BorderBrush" Value="{StaticResource WarningBrush}" />
+    </Style>
+
+    <!-- Rounded status label, e.g. "Round 3 of 7". -->
+    <Style x:Key="Chip" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,4" />
     </Style>
 
     <!-- ============ Inputs ============ -->
     <Style TargetType="TextBox">
         <Setter Property="Padding" Value="6,5" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="BorderBrush" Value="#CBD5E1" />
+        <Setter Property="BorderBrush" Value="{StaticResource StrongBorderBrush}" />
         <Style.Triggers>
             <Trigger Property="IsReadOnly" Value="True">
-                <Setter Property="Background" Value="#F8FAFC" />
+                <Setter Property="Background" Value="#F7F9FB" />
                 <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -117,6 +182,9 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome" Property="Opacity" Value="0.88" />
                         </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Chrome" Property="Opacity" Value="0.4" />
                         </Trigger>
@@ -129,41 +197,40 @@
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="{StaticResource AccentBrush}" />
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="White" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-        <Setter Property="BorderBrush" Value="#CBD5E1" />
+        <Setter Property="BorderBrush" Value="{StaticResource StrongBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="{StaticResource DangerBrush}" />
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
-    <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="Background" Value="{StaticResource SuccessBrush}" />
-        <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
+    <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}" />
 
-    <!-- Menu buttons of the left sidebar. The current page is highlighted. -->
+    <!-- Menu buttons of the left sidebar: an icon and a title. The current page is highlighted. -->
     <Style x:Key="NavButton" TargetType="Button">
-        <Setter Property="Foreground" Value="#CBD5E1" />
+        <Setter Property="Foreground" Value="{StaticResource SidebarTextBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="Padding" Value="20,10" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="Margin" Value="10,1" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Chrome" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
-                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="3,0,0,0">
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="3,0,0,0" CornerRadius="6">
                         <ContentPresenter HorizontalAlignment="Left" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -171,24 +238,86 @@
                             <Setter TargetName="Chrome" Property="Background" Value="{StaticResource SidebarHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="#7C8BA1" />
+                            <Setter Property="Foreground" Value="#556378" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Setter Property="BorderBrush" Value="Transparent" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                 <Setter Property="Background" Value="{StaticResource SidebarHoverBrush}" />
-                <Setter Property="BorderBrush" Value="#60A5FA" />
+                <Setter Property="BorderBrush" Value="#3DD598" />
                 <Setter Property="Foreground" Value="White" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
 
-    <!-- ============ DataGrid ============ -->
+    <!-- ============ Round tabs (Swiss-Manager style: one tab per round) ============ -->
+    <Style x:Key="RoundTabs" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Text}" />
+                        <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                                   Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                    </StackPanel>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Margin" Value="0,0,6,6" />
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Tab" Background="White" BorderBrush="{StaticResource StrongBorderBrush}"
+                                        BorderThickness="1" CornerRadius="16" Padding="14,5">
+                                    <ContentPresenter />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Tab" Property="Background" Value="{StaticResource AccentBrush}" />
+                                        <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                        <Setter Property="Foreground" Value="White" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ============ DataGrid: dense, like the tables of Swiss-Manager ============ -->
     <Style TargetType="DataGrid">
         <Setter Property="AutoGenerateColumns" Value="False" />
         <Setter Property="CanUserAddRows" Value="False" />
@@ -196,22 +325,26 @@
         <Setter Property="CanUserReorderColumns" Value="False" />
         <Setter Property="SelectionMode" Value="Single" />
         <Setter Property="HeadersVisibility" Value="Column" />
-        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="GridLinesVisibility" Value="All" />
         <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource BorderBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="VerticalGridLinesBrush" Value="#EEF1F5" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="White" />
         <Setter Property="RowBackground" Value="White" />
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="RowHeight" Value="34" />
+        <Setter Property="AlternatingRowBackground" Value="{StaticResource AlternateRowBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="RowHeight" Value="30" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     </Style>
 
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="#F8FAFC" />
-        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="Background" Value="{StaticResource TableHeaderBrush}" />
+        <Setter Property="Foreground" Value="#3B4A5E" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="8,8" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="8,7" />
+        <Setter Property="BorderBrush" Value="{StaticResource StrongBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,1" />
     </Style>
 
     <Style TargetType="DataGridCell">
@@ -229,10 +362,23 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="#DBEAFE" />
+                <Setter Property="Background" Value="{StaticResource SelectedRowBrush}" />
                 <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- Cell text styles for numeric / centred columns. -->
+    <Style x:Key="CenterCell" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="BoldCenterCell" TargetType="TextBlock" BasedOn="{StaticResource CenterCell}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="MutedCenterCell" TargetType="TextBlock" BasedOn="{StaticResource CenterCell}">
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
     </Style>
 
 </ResourceDictionary>

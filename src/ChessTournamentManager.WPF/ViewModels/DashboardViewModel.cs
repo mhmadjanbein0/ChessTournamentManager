@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using ChessTournamentManager.Core.Enums;
 using ChessTournamentManager.Core.Models;
+using ChessTournamentManager.Core.Statistics;
 using ChessTournamentManager.WPF.Services;
 
 namespace ChessTournamentManager.WPF.ViewModels;
@@ -21,6 +22,8 @@ public class DashboardViewModel : PageViewModel
     }
 
     public override string Title => "Dashboard";
+
+    public override string Icon => "\uE80A";
 
     public override PageKind Kind => PageKind.Dashboard;
 
@@ -54,13 +57,62 @@ public class DashboardViewModel : PageViewModel
         _ => string.Empty
     };
 
-    public string PlayersText => Tournament == null ? string.Empty : $"{Tournament.Players.Count}";
+    public string PlayersText => Stats == null ? string.Empty : $"{Stats.ActivePlayerCount}";
+
+    public string PlayersNote => Stats == null
+        ? string.Empty
+        : $"{Stats.WithdrawnCount} withdrawn · FIDE ID: {Stats.PlayersWithFideId} of {Stats.PlayerCount}";
+
+    /// <summary>Statistics of the open tournament, recalculated on every refresh.</summary>
+    public TournamentStatistics? Stats { get; private set; }
+
+    public string AverageRatingText => Stats?.AverageRating?.ToString() ?? "–";
+
+    public string RatingRangeText => Stats?.HighestRating == null
+        ? "No rated player"
+        : $"{Stats.LowestRating} – {Stats.HighestRating} ({Stats.RatedPlayerCount} rated)";
+
+    public string FideIdText => Stats == null ? string.Empty : $"{Stats.PlayersWithFideId} of {Stats.PlayerCount}";
+
+    public string GamesPlayedText => Stats == null ? string.Empty : $"{Stats.GamesFinished}";
+
+    public string GamesLeftText => Stats == null ? string.Empty : $"{Stats.GamesWaiting + Stats.GamesNotPairedYet}";
+
+    public string GamesLeftDetails => Stats == null
+        ? string.Empty
+        : $"{Stats.GamesWaiting} waiting for a result, about {Stats.GamesNotPairedYet} in rounds not paired yet";
+
+    public string RoundsLeftText => Stats == null ? string.Empty : $"{Stats.RoundsRemaining}";
+
+    public string ResultsSplitText => Stats == null || Stats.WhiteWins + Stats.Draws + Stats.BlackWins == 0
+        ? "No game finished yet"
+        : $"White {Stats.WhiteWinPercent:0}% · Draw {Stats.DrawPercent:0}% · Black {Stats.BlackWinPercent:0}%";
+
+    public string SpecialResultsText => Stats == null
+        ? string.Empty
+        : $"{Stats.Byes} bye(s), {Stats.Forfeits} forfeit(s), {Stats.LateEntryCount} late entr{(Stats.LateEntryCount == 1 ? "y" : "ies")}";
+
+    /// <summary>Progress of the whole tournament in percent (finished games / all expected games).</summary>
+    public double ProgressPercent
+    {
+        get
+        {
+            if (Stats == null)
+            {
+                return 0;
+            }
+
+            int total = Stats.GamesFinished + Stats.GamesWaiting + Stats.GamesNotPairedYet;
+            return IsCompleted ? 100 : total == 0 ? 0 : 100.0 * Stats.GamesFinished / total;
+        }
+    }
 
     public string RoundsText => Tournament == null
         ? string.Empty
         : $"{Tournament.Rounds.Count} of {Tournament.NumberOfRounds}";
 
-    public string PairingSystemText => Session.Service.PairingStrategy.Name + ", Buchholz tie-break";
+    public string PairingSystemText => Session.Service.PairingStrategy.Name +
+        " · Tie-breaks: Buchholz Cut-1, Buchholz, Sonneborn-Berger, Direct encounter, Wins";
 
     public string CurrentRoundText
     {
@@ -116,6 +168,7 @@ public class DashboardViewModel : PageViewModel
     public override void Refresh()
     {
         // Every displayed property is calculated from the tournament: refresh them all.
+        Stats = Tournament == null ? null : TournamentStatistics.Calculate(Tournament);
         OnPropertyChanged(string.Empty);
     }
 
@@ -180,7 +233,7 @@ public class DashboardViewModel : PageViewModel
         }
 
         bool confirmed = Dialogs.Confirm(
-            "Finish the tournament?\n\nResults can no longer be changed after this.",
+            "Finish the tournament?\n\nResults can no longer be changed after this. Check the results of every round first.",
             "Finish tournament");
 
         if (confirmed && ApplyChange(tournament.Complete, "Tournament finished."))

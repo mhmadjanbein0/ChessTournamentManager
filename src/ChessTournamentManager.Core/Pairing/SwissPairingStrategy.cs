@@ -9,7 +9,7 @@ namespace ChessTournamentManager.Core.Pairing;
 /// <list type="number">
 ///   <item>Rank the players: points (desc), rating (desc), name, ID. Round 1 = rating order.</item>
 ///   <item>Odd number of players: give the bye to the lowest-ranked player who has not had
-///         a bye yet. If the others then cannot be paired, try the next lowest, and so on.</item>
+///         a bye (or a forfeit win) yet. If the others then cannot be paired, try the next lowest, and so on.</item>
 ///   <item>Pair with backtracking. Take the highest-ranked unpaired player and try opponents
 ///         in order of preference:
 ///         (a) players of the same score group, starting with the player half a group below
@@ -49,7 +49,11 @@ public class SwissPairingStrategy : PairingStrategy
             }
 
             // Odd number of players: lowest-ranked eligible player first.
-            List<TournamentParticipant> byeCandidates = ranked.Where(p => !p.HasReceivedBye).Reverse().ToList();
+            // FIDE C.04: a player who already won by forfeit should not get the bye either;
+            // such players are tried only if nobody else can take it.
+            List<TournamentParticipant> byeCandidates = ranked.Where(p => p.CanReceiveBye).Reverse()
+                .Concat(ranked.Where(p => !p.HasReceivedBye && p.HasForfeitWin).Reverse())
+                .ToList();
             if (byeCandidates.Count == 0)
             {
                 return PairingResult.Failure(

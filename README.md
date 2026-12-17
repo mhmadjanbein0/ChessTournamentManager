@@ -1,29 +1,51 @@
-# Chess Tournament Manager
+# SwissGrid
 
-A Windows desktop application (C#, WPF, MVVM) that manages **one Swiss-system
-chess tournament at a time**, with **Buchholz** as the only tie-break.
-University Object-Oriented Programming project, version 1.
+**SwissGrid** is a Windows desktop application (C#, WPF, MVVM) for running **local chess
+tournaments with the Swiss system**: a club, school or university event with about
+20–30 players, where an organiser or arbiter needs pairings, results and standings
+without the complexity of international software. It uses **only the Swiss system**:
+no round-robin, knockout or team formats.
+
+University Object-Oriented Programming project, version 2 (version 1 was called
+*Chess Tournament Manager*).
 
 ## Features
 
-- Create one tournament: name, location, start date, number of rounds (1–20).
-- Register players manually (full name, rating, optional nationality and date of birth);
-  add, edit and remove players while the tournament is in **Setup**.
-- Validation: empty names, negative ratings, duplicate names, too few players, and so on.
-- Start the tournament after a confirmation. Registration and settings are then locked.
+- Create a tournament: name, location, start date, number of rounds (1–20).
+- Register players: full name, rating, **FIDE ID** (optional, unique), federation and
+  date of birth.
+- **Late entries**: a player can join after the start; they play from the next round and
+  score 0 for the rounds they missed.
+- **Withdrawals**: a player who leaves is no longer paired; their games still count. The
+  withdrawal can be cancelled before the next round.
 - Swiss pairings for every round: rating order in round 1, then score groups, no rematches,
-  colour balancing, at most one bye per player (a bye is worth 1 point).
-- Pairings screen with board numbers and a clearly marked bye.
-- Results entry for the current round, with confirmation when a saved result is corrected.
-- Live standings: points, then Buchholz; equal players share a rank (`2=`).
-- Final results: the winner (or tied winners), final standings and a summary.
+  colour balancing, at most one bye per player (a bye is worth 1 point; a player who won
+  by forfeit does not get the bye when someone else can).
+- Pairings laid out like Swiss-Manager (Bo. · White · Rtg · Pts · Result · Pts · Black · Rtg),
+  one tab per round, and **printing** (or "Microsoft Print to PDF") to post on the wall.
+- Results: 1-0, ½-½, 0-1 and **forfeits** (+/-, -/+, -/-), with **quick keyboard entry**
+  (1, 5, 0, +, -, *). **Any round can be corrected** while the tournament is running
+  (the arbiter typed a wrong result): standings are recalculated, later pairings stay.
+- Standings with a full FIDE-style **tie-break chain**: Buchholz Cut-1, Buchholz,
+  Sonneborn-Berger, Direct encounter, Games won. If first place is still shared, the
+  **arbiter records the winner** of a play-off or drawing of lots, so there is one winner.
+- Dashboard with **tournament information**: players, average rating, rating range,
+  games played and left, rounds left, White/Draw/Black split, byes and forfeits.
 - Saved automatically after every change to a human-readable **JSON** text file, with a
   safe write (temp file, then replace, then `.bak` backup). An explicit **Save** button and
-  **Import/Export JSON** are also provided.
+  **Import/Export JSON** are also provided. Files of version 1 still open.
 
-Not included in version 1 (by design): databases/SQL, several tournaments, a global
-player database, other pairing systems, other tie-breaks, rating calculations, clocks,
-networking.
+Not included (by design): databases/SQL (planned), several tournaments at once, a global
+player database, other pairing systems, rating calculations, clocks, networking.
+
+## Logo
+
+Put the logo files in `src/ChessTournamentManager.WPF/Assets/`:
+
+- `swissgrid.png`: 512×512 px with a transparent background (shown in the menu);
+- `swissgrid.ico`: an icon with the sizes 16, 32, 48 and 256 px (exe, window and taskbar icon).
+
+The build picks them up automatically. Without them the program shows a chess-knight sign.
 
 ## Prerequisites
 
@@ -52,7 +74,7 @@ dotnet run --project src/ChessTournamentManager.WPF
 
 ## Create a standalone .exe
 
-One file, `publish/ChessTournamentManager.exe` (about 68 MB), that opens the application
+One file, `publish/SwissGrid.exe` (about 68 MB), that opens the application
 with a double-click on any 64-bit Windows 10/11 PC. **.NET does not need to be installed**
 because it is included in the file.
 
@@ -81,10 +103,13 @@ interface, and they use fixed, deterministic data.
 ## Where the data is saved
 
 ```
-%LOCALAPPDATA%\ChessTournamentManager\tournament.json
+%LOCALAPPDATA%\SwissGrid\tournament.json
 ```
 
-For example `C:\Users\<you>\AppData\Local\ChessTournamentManager\tournament.json`.
+For example `C:\Users\<you>\AppData\Local\SwissGrid\tournament.json`. On the first start,
+a tournament saved by version 1 (`%LOCALAPPDATA%\ChessTournamentManager\tournament.json`) is
+copied there; the old file is not changed. To use another file, start the program with
+`SwissGrid.exe --data "C:\path\to\file.json"`.
 The Home screen shows the full path and has an **Open data folder** button. Use
 **Export to JSON…** to save a copy anywhere (for example for the project submission)
 and **Import from JSON…** to open a file.
@@ -141,7 +166,7 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
-GitHub then runs the tests, builds `ChessTournamentManager.exe` and creates the release
+GitHub then runs the tests, builds `SwissGrid.exe` and creates the release
 **v1.1.0** with the exe attached. If a test fails, no release is created (see the
 **Actions** tab). Each release is a fixed snapshot: a new version means a new tag.
 
@@ -167,9 +192,11 @@ change such as moving from JSON to SQL.
 - If no valid pairing exists without a rematch (possible near the end of a tournament with
   few players), the round is **not** generated and a message explains why. The no-rematch
   rule is never relaxed.
-- Only the **current** round's results can be edited. Earlier rounds are locked once the
-  next round exists, and a completed tournament is read-only.
-- Players equal on points and Buchholz share a rank. No further tie-break exists.
+- Correcting an older round does not re-pair the later rounds (same as Swiss-Manager).
+  A completed tournament is read-only, except the arbiter's play-off decision.
+- Tie-breaks follow FIDE C.07 (2023) for unplayed rounds of the player (Art. 16.4); the
+  opponents' scores are used as they are (a documented simplification of Art. 16.3).
+- A forfeit counts as a meeting: the two players are not paired again.
 - One tournament at a time. Creating or importing a tournament replaces the current one
   (export first to keep a copy).
 - The user interface is in English only.

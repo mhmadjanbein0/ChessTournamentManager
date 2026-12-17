@@ -98,15 +98,30 @@ public class TournamentWorkflowTests
     }
 
     [Fact]
-    public void Registration_IsLockedAfterTheStart()
+    public void Registration_IsLockedAfterTheTournamentIsCompleted()
     {
-        Tournament t = TestData.CreateTournament(4, 3);
+        Tournament t = TestData.CreateTournament(4, 1);
+        _service.GenerateNextRound(t);
+        TestData.HigherRatedWins(t);
+        t.Complete();
         int id = TestData.Id(t, "P1");
 
         Assert.Throws<TournamentRuleException>(() => t.AddPlayer("Late player", 1500));
         Assert.Throws<TournamentRuleException>(() => t.UpdatePlayer(id, "Changed", 1500, null, null));
         Assert.Throws<TournamentRuleException>(() => t.RemovePlayer(id));
+        Assert.Throws<TournamentRuleException>(() => t.WithdrawPlayer(id));
         Assert.Equal(4, t.Players.Count);
+    }
+
+    [Fact]
+    public void APairedPlayer_CannotBeDeletedAfterTheStart_OnlyWithdrawn()
+    {
+        Tournament t = TestData.CreateTournament(4, 3);
+        _service.GenerateNextRound(t);
+        int id = TestData.Id(t, "P1");
+
+        var ex = Assert.Throws<TournamentRuleException>(() => t.RemovePlayer(id));
+        Assert.Contains("Withdraw", ex.Message);
     }
 
     // ---------------- Start ----------------
@@ -220,18 +235,21 @@ public class TournamentWorkflowTests
     }
 
     [Fact]
-    public void EditingAnEarlierResult_AfterTheNextRoundWasGenerated_IsRejected()
+    public void AnEarlierResult_CanBeCorrected_AndLaterPairingsStay()
     {
         Tournament t = TestData.CreateTournament(4, 3);
         _service.GenerateNextRound(t);
         TestData.HigherRatedWins(t);
-        _service.GenerateNextRound(t);
-        MatchResult before = t.Rounds[0].GetMatch(1).Result;
+        Round round2 = _service.GenerateNextRound(t);
+        var pairingsBefore = round2.Matches.Select(m => (m.WhitePlayerId, m.BlackPlayerId)).ToList();
+        Match board1 = t.Rounds[0].GetMatch(1);
+        decimal whiteBefore = t.GetParticipants().Single(p => p.PlayerId == board1.WhitePlayerId).Points;
 
-        var ex = Assert.Throws<TournamentRuleException>(() => t.RecordResult(1, 1, MatchResult.Draw));
+        t.RecordResult(1, 1, MatchResult.Draw); // the arbiter fixes a wrong result
 
-        Assert.Contains("locked", ex.Message);
-        Assert.Equal(before, t.Rounds[0].GetMatch(1).Result);
+        Assert.Equal(MatchResult.Draw, board1.Result);
+        Assert.Equal(whiteBefore - 0.5m, t.GetParticipants().Single(p => p.PlayerId == board1.WhitePlayerId).Points);
+        Assert.Equal(pairingsBefore, round2.Matches.Select(m => (m.WhitePlayerId, m.BlackPlayerId)).ToList());
     }
 
     // ---------------- Completion ----------------

@@ -16,6 +16,7 @@ public class TournamentParticipant
 {
     private readonly List<int> _opponentIds = new();
     private readonly List<PieceColor> _colorHistory = new();
+    private readonly List<PlayedGame> _playedGames = new();
 
     public TournamentParticipant(Player player)
     {
@@ -29,13 +30,40 @@ public class TournamentParticipant
     /// <summary>Points from all recorded results (win 1, draw 0.5, loss 0, bye 1).</summary>
     public decimal Points { get; private set; }
 
-    /// <summary>Opponents actually met over the board (a bye is not an opponent).</summary>
+    /// <summary>
+    /// Opponents this player was paired against (a bye is not an opponent). Forfeited games
+    /// are included, so the two players are never paired again.
+    /// </summary>
     public IReadOnlyList<int> OpponentIds => _opponentIds;
 
-    /// <summary>Colours played, in round order. Byes are not included.</summary>
+    /// <summary>Colours played, in round order. Byes and forfeited games are not included.</summary>
     public IReadOnlyList<PieceColor> ColorHistory => _colorHistory;
 
     public bool HasReceivedBye { get; private set; }
+
+    /// <summary>True when the player won a game because the opponent did not come (+/-).</summary>
+    public bool HasForfeitWin { get; private set; }
+
+    /// <summary>
+    /// FIDE C.04: a player who already had a bye or a forfeit win should not get the bye.
+    /// (The pairing engine uses this; only "no second bye" is a hard rule.)
+    /// </summary>
+    public bool CanReceiveBye => !HasReceivedBye && !HasForfeitWin;
+
+    /// <summary>Games really played over the board, with the points scored in each.</summary>
+    public IReadOnlyList<PlayedGame> PlayedGames => _playedGames;
+
+    /// <summary>Number of rounds with a board for this player (played, forfeited or bye).</summary>
+    public int RoundsWithBoard { get; private set; }
+
+    /// <summary>Games paired but still without a result (the current round).</summary>
+    public int PendingGames { get; private set; }
+
+    /// <summary>Points from rounds that were not played over the board (bye, forfeit win).</summary>
+    public decimal UnplayedPoints { get; private set; }
+
+    /// <summary>Games won over the board (forfeit wins and byes are not counted).</summary>
+    public int Wins => _playedGames.Count(g => g.Points == Match.WinPoints);
 
     public int WhiteCount => _colorHistory.Count(c => c == PieceColor.White);
 
@@ -49,15 +77,39 @@ public class TournamentParticipant
     /// <summary>Adds one match of this player to the history.</summary>
     internal void AddMatch(Match match)
     {
-        Points += match.GetPointsFor(PlayerId);
+        decimal points = match.GetPointsFor(PlayerId);
+        Points += points;
+        RoundsWithBoard++;
 
         if (match.IsBye)
         {
             HasReceivedBye = true;
+            UnplayedPoints += points;
             return;
         }
 
-        _opponentIds.Add(match.GetOpponentId(PlayerId)!.Value);
+        int opponentId = match.GetOpponentId(PlayerId)!.Value;
+        _opponentIds.Add(opponentId);
+
+        if (match.IsForfeit)
+        {
+            HasForfeitWin |= match.IsForfeitWinFor(PlayerId);
+            UnplayedPoints += points;
+            return; // a forfeited game has no colour and does not count as played
+        }
+
         _colorHistory.Add(match.WhitePlayerId == PlayerId ? PieceColor.White : PieceColor.Black);
+        if (!match.HasResult)
+        {
+            PendingGames++;
+        }
+        else if (match.IsPlayed)
+        {
+            _playedGames.Add(new PlayedGame(match.RoundNumber, opponentId, points));
+        }
     }
 }
+
+/// <summary>One game played over the board: the round, the opponent and the points scored.</summary>
+public record PlayedGame(int RoundNumber, int OpponentId, decimal Points);
+

@@ -36,6 +36,7 @@ public class Tournament
         Id = id;
         Status = TournamentStatus.Setup;
         Name = string.Empty;
+        PlayoffWinnerId = null;
     }
 
     public Guid Id { get; }
@@ -65,6 +66,22 @@ public class Tournament
     public int MinimumPlayers => Math.Max(2, NumberOfRounds + 1);
 
     public bool IsSetup => Status == TournamentStatus.Setup;
+
+    /// <summary>
+    /// The winner chosen by the arbiter (play-off or drawing of lots) when first place is
+    /// still shared after every tie-break. Null when not needed or not decided yet.
+    /// </summary>
+    public int? PlayoffWinnerId { get; private set; }
+
+    /// <summary>True when a late entry can still be registered (a round is left to join).</summary>
+    public bool CanAddLateEntry => Status == TournamentStatus.InProgress && NextRoundNumber <= NumberOfRounds;
+
+    /// <summary>True when players can be added: during setup, or as a late entry.</summary>
+    public bool CanAddPlayers => IsSetup || CanAddLateEntry;
+
+    /// <summary>Players who must be paired in the given round (late entries and withdrawals respected).</summary>
+    public IReadOnlyList<Player> GetActivePlayers(int roundNumber) =>
+        _players.Where(p => p.IsActiveIn(roundNumber)).ToList();
 
     // ------------------------------------------------------------------
     // Setup: details and player registration
@@ -111,35 +128,112 @@ public class Tournament
 
     /// <summary>
     /// Registers a new player and gives them the next free ID.
-    /// Duplicate policy: two players cannot have the same full name (case-insensitive).
+    /// During setup the player plays from round 1. After the start this is a LATE ENTRY:
+    /// the player joins the next round to be generated and scores 0 for the rounds missed.
+    /// Duplicate policy: two players cannot have the same full name (case-insensitive)
+    /// or the same FIDE ID.
     /// </summary>
-    public Player AddPlayer(string fullName, int rating, string? nationality = null, DateTime? dateOfBirth = null)
+    public Player AddPlayer(string fullName, int rating, string? nationality = null, DateTime? dateOfBirth = null,
+                            long? fideId = null)
     {
-        EnsureSetup("Player registration");
+        if (!CanAddPlayers)
+        {
+            throw new TournamentRuleException(Status == TournamentStatus.InProgress
+                ? "All rounds have already been generated: a late entry is no longer possible."
+                : "Player registration is closed because the tournament is completed.");
+        }
 
         int newId = _players.Count == 0 ? 1 : _players.Max(p => p.Id) + 1;
-        var player = new Player(newId, fullName, rating, nationality, dateOfBirth);
+        var player = new Player(newId, fullName, rating, nationality, dateOfBirth, fideId);
         EnsureNameIsUnique(player.FullName, ignorePlayerId: null);
+        EnsureFideIdIsUnique(player.FideId, ignorePlayerId: null);
+
+        if (!IsSetup)
+        {
+            player.SetJoinedRound(NextRoundNumber);
+        }
 
         _players.Add(player);
         return player;
     }
 
-    public void UpdatePlayer(int playerId, string fullName, int rating, string? nationality, DateTime? dateOfBirth)
+    /// <summary>
+    /// Corrects a player's information (e.g. a typo in the name or the FIDE ID).
+    /// Allowed until the tournament is completed; it never changes past results.
+    /// </summary>
+    public void UpdatePlayer(int playerId, string fullName, int rating, string? nationality, DateTime? dateOfBirth,
+                             long? fideId = null)
     {
-        EnsureSetup("Player registration");
+        EnsureNotCompleted("Player information");
 
         Player player = GetPlayer(playerId);
         EnsureNameIsUnique((fullName ?? string.Empty).Trim(), ignorePlayerId: playerId);
-        player.Update(fullName!, rating, nationality, dateOfBirth);
+        EnsureFideIdIsUnique(fideId, ignorePlayerId: playerId);
+        player.Update(fullName!, rating, nationality, dateOfBirth, fideId);
     }
 
+    /// <summary>
+    /// Deletes a player. Allowed during setup, and after the start only for a late entry
+    /// who has not been paired yet (a player with games must be withdrawn instead).
+    /// </summary>
     public void RemovePlayer(int playerId)
     {
-        EnsureSetup("Player registration");
+        Player player = GetPlayer(playerId);
+
+        if (!IsSetup && !(Status == TournamentStatus.InProgress && player.JoinedRound > _rounds.Count))
+        {
+            throw new TournamentRuleException(Status == TournamentStatus.Completed
+                ? "The tournament is completed and is now read-only."
+                : $"{player.FullName} has already been paired, so the player cannot be deleted. Use \"Withdraw\" instead.");
+        }
+
+        _players.Remove(player);
+    }
+
+    /// <summary>
+    /// Withdraws a player during the tournament: they are not paired in the next rounds,
+    /// and the games they already played still count for everybody.
+    /// If the player still has a game without result in the current round, the arbiter
+    /// enters it normally (usually a forfeit).
+    /// </summary>
+    public void WithdrawPlayer(int playerId)
+    {
+        if (Status != TournamentStatus.InProgress)
+        {
+            throw new TournamentRuleException(IsSetup
+                ? "Before the start a player is simply deleted, not withdrawn."
+                : "The tournament is completed and is now read-only.");
+        }
 
         Player player = GetPlayer(playerId);
-        _players.Remove(player);
+        if (player.IsWithdrawn)
+        {
+            throw new TournamentRuleException($"{player.FullName} has already withdrawn.");
+        }
+
+        player.SetWithdrawnAfterRound(_rounds.Count);
+    }
+
+    /// <summary>
+    /// Cancels a withdrawal made by mistake. Possible only if no round was generated since.
+    /// </summary>
+    public void ReinstatePlayer(int playerId)
+    {
+        EnsureNotCompleted("A withdrawal");
+
+        Player player = GetPlayer(playerId);
+        if (!player.IsWithdrawn)
+        {
+            throw new TournamentRuleException($"{player.FullName} has not withdrawn.");
+        }
+
+        if (player.WithdrawnAfterRound != _rounds.Count)
+        {
+            throw new TournamentRuleException(
+                $"{player.FullName} has already missed a round since the withdrawal, so it cannot be cancelled.");
+        }
+
+        player.SetWithdrawnAfterRound(null);
     }
 
     public Player GetPlayer(int playerId)
@@ -206,6 +300,8 @@ public class Tournament
                 $"All {NumberOfRounds} rounds have already been generated.",
             _ when CurrentRound != null && !CurrentRound.IsComplete =>
                 $"Round {CurrentRound.Number} is not complete yet: {CurrentRound.MissingResultCount} result(s) missing.",
+            _ when GetActivePlayers(NextRoundNumber).Count < 2 =>
+                $"Fewer than 2 players are still in the tournament: round {NextRoundNumber} cannot be paired.",
             _ => null
         };
     }
@@ -237,12 +333,12 @@ public class Tournament
     }
 
     /// <summary>
-    /// Enters or corrects a game result.
+    /// Enters or corrects a game result, in ANY round, while the tournament is in progress.
     ///
-    /// Version 1 policy (the safe and simple choice): only the most recent round can be
-    /// edited. Once a later round has been generated, earlier results are locked,
-    /// because the later pairings were based on them. After the tournament is
-    /// completed, no result can be changed.
+    /// Correcting an older round (e.g. the arbiter entered a wrong result) recalculates the
+    /// points and tie-breaks immediately. The pairings of later rounds are NOT changed: they
+    /// were correct with the information available at that time (same as Swiss-Manager).
+    /// After the tournament is completed, no result can be changed.
     /// </summary>
     public void RecordResult(int roundNumber, int boardNumber, MatchResult result)
     {
@@ -256,16 +352,7 @@ public class Tournament
             throw new TournamentRuleException("The tournament is completed and is now read-only.");
         }
 
-        Round round = _rounds.FirstOrDefault(r => r.Number == roundNumber)
-            ?? throw new TournamentRuleException($"Round {roundNumber} does not exist.");
-
-        if (round != CurrentRound)
-        {
-            throw new TournamentRuleException(
-                $"Results of round {roundNumber} are locked because round {CurrentRound!.Number} has already been " +
-                "generated from them. Only the current round can be edited.");
-        }
-
+        Round round = GetRound(roundNumber);
         round.GetMatch(boardNumber).SetResult(result);
     }
 
@@ -297,6 +384,12 @@ public class Tournament
 
     public bool CanComplete => GetCompleteProblem() == null;
 
+    public Round GetRound(int roundNumber)
+    {
+        return _rounds.FirstOrDefault(r => r.Number == roundNumber)
+            ?? throw new TournamentRuleException($"Round {roundNumber} does not exist.");
+    }
+
     /// <summary>
     /// Closes the tournament after the last round. From now on it is read-only.
     /// The UI must ask the user for confirmation before calling this method.
@@ -310,6 +403,35 @@ public class Tournament
         }
 
         Status = TournamentStatus.Completed;
+    }
+
+    /// <summary>
+    /// Records the arbiter's decision (play-off game or drawing of lots) when first place is
+    /// still shared after every tie-break. Allowed only after the tournament is completed,
+    /// because then the results can no longer change. Pass null to cancel the decision.
+    /// </summary>
+    public void SetPlayoffWinner(int? playerId)
+    {
+        if (Status != TournamentStatus.Completed)
+        {
+            throw new TournamentRuleException("The winner can be decided by the arbiter only after the tournament is finished.");
+        }
+
+        if (playerId != null)
+        {
+            IReadOnlyList<int> tied = new Standings.StandingsCalculator().GetTiedForFirst(this);
+            if (tied.Count < 2)
+            {
+                throw new TournamentRuleException("First place is not shared: there is nothing for the arbiter to decide.");
+            }
+
+            if (!tied.Contains(playerId.Value))
+            {
+                throw new TournamentRuleException("The arbiter can only choose one of the players tied for first place.");
+            }
+        }
+
+        PlayoffWinnerId = playerId;
     }
 
     // ------------------------------------------------------------------
@@ -355,7 +477,8 @@ public class Tournament
         int numberOfRounds,
         TournamentStatus status,
         IEnumerable<Player> players,
-        IEnumerable<Round> rounds)
+        IEnumerable<Round> rounds,
+        int? playoffWinnerId = null)
     {
         var tournament = new Tournament(id);
         tournament.UpdateDetails(name, location, startDate, numberOfRounds);
@@ -368,16 +491,30 @@ public class Tournament
             }
 
             tournament.EnsureNameIsUnique(player.FullName, ignorePlayerId: null);
+            tournament.EnsureFideIdIsUnique(player.FideId, ignorePlayerId: null);
             tournament._players.Add(player);
         }
 
         List<Round> roundList = rounds.OrderBy(r => r.Number).ToList();
+
+        foreach (Player player in tournament._players)
+        {
+            if (player.JoinedRound > roundList.Count + 1 || player.WithdrawnAfterRound > roundList.Count)
+            {
+                throw new TournamentRuleException($"{player.FullName}: the late-entry or withdrawal round is not valid.");
+            }
+        }
 
         if (status == TournamentStatus.Setup)
         {
             if (roundList.Count > 0)
             {
                 throw new TournamentRuleException("A tournament in the Setup state cannot contain rounds.");
+            }
+
+            if (tournament._players.Any(p => p.JoinedRound != 1 || p.IsWithdrawn))
+            {
+                throw new TournamentRuleException("A tournament in the Setup state cannot contain late entries or withdrawals.");
             }
 
             return tournament;
@@ -393,6 +530,14 @@ public class Tournament
         if (status == TournamentStatus.Completed)
         {
             tournament.Complete();
+            if (playoffWinnerId != null)
+            {
+                tournament.SetPlayoffWinner(playoffWinnerId);
+            }
+        }
+        else if (playoffWinnerId != null)
+        {
+            throw new TournamentRuleException("Only a completed tournament can have an arbiter-decided winner.");
         }
 
         return tournament;
@@ -411,6 +556,28 @@ public class Tournament
         }
     }
 
+    private void EnsureNotCompleted(string whatIsLocked)
+    {
+        if (Status == TournamentStatus.Completed)
+        {
+            throw new TournamentRuleException($"{whatIsLocked} cannot be changed because the tournament is completed.");
+        }
+    }
+
+    private void EnsureFideIdIsUnique(long? fideId, int? ignorePlayerId)
+    {
+        if (fideId == null)
+        {
+            return;
+        }
+
+        Player? other = _players.FirstOrDefault(p => p.Id != ignorePlayerId && p.FideId == fideId);
+        if (other != null)
+        {
+            throw new TournamentRuleException($"The FIDE ID {fideId} is already used by {other.FullName}.");
+        }
+    }
+
     private void EnsureNameIsUnique(string fullName, int? ignorePlayerId)
     {
         bool duplicate = _players.Any(p =>
@@ -426,6 +593,7 @@ public class Tournament
     private void ValidateRoundAgainstHistory(Round round)
     {
         var registeredIds = _players.Select(p => p.Id).ToHashSet();
+        var activeIds = GetActivePlayers(round.Number).Select(p => p.Id).ToHashSet();
         var pairedIds = round.GetPlayerIds().ToHashSet();
 
         foreach (int id in pairedIds)
@@ -434,14 +602,20 @@ public class Tournament
             {
                 throw new TournamentRuleException($"Round {round.Number} contains an unknown player (ID {id}).");
             }
+
+            if (!activeIds.Contains(id))
+            {
+                throw new TournamentRuleException(
+                    $"Round {round.Number} pairs {GetPlayer(id).FullName}, who is withdrawn or has not joined yet.");
+            }
         }
 
-        if (pairedIds.Count != registeredIds.Count)
+        if (pairedIds.Count != activeIds.Count)
         {
-            throw new TournamentRuleException($"Round {round.Number} must pair every registered player exactly once.");
+            throw new TournamentRuleException($"Round {round.Number} must pair every active player exactly once.");
         }
 
-        bool needsBye = _players.Count % 2 == 1;
+        bool needsBye = activeIds.Count % 2 == 1;
         if (needsBye != (round.ByeMatch != null))
         {
             throw new TournamentRuleException(needsBye

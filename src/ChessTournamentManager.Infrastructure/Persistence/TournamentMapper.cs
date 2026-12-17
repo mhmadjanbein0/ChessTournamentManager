@@ -27,8 +27,12 @@ public static class TournamentMapper
                 FullName = p.FullName,
                 Rating = p.Rating,
                 Nationality = p.Nationality,
-                DateOfBirth = p.DateOfBirth
+                DateOfBirth = p.DateOfBirth,
+                FideId = p.FideId,
+                JoinedRound = p.JoinedRound,
+                WithdrawnAfterRound = p.WithdrawnAfterRound
             }).ToList(),
+            PlayoffWinnerId = tournament.PlayoffWinnerId,
             Rounds = tournament.Rounds.Select(r => new RoundDto
             {
                 Number = r.Number,
@@ -74,7 +78,8 @@ public static class TournamentMapper
                 dto.NumberOfRounds,
                 dto.Status,
                 players,
-                rounds);
+                rounds,
+                dto.PlayoffWinnerId);
         }
         catch (TournamentRuleException ex)
         {
@@ -89,7 +94,9 @@ public static class TournamentMapper
             throw new TournamentRuleException("A player entry is empty.");
         }
 
-        return new Player(dto.Id, dto.FullName ?? string.Empty, dto.Rating, dto.Nationality, dto.DateOfBirth);
+        // Format-1 files have no FIDE ID, late entries or withdrawals: the defaults apply.
+        return Player.Restore(dto.Id, dto.FullName ?? string.Empty, dto.Rating, dto.Nationality, dto.DateOfBirth,
+            dto.FideId, dto.JoinedRound ?? 1, dto.WithdrawnAfterRound);
     }
 
     private static Round ToRound(RoundDto? dto)

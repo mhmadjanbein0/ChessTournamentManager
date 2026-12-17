@@ -1,72 +1,25 @@
 <UserControl x:Class="ChessTournamentManager.WPF.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Resources>
-        <Style x:Key="StatLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-        </Style>
-        <Style x:Key="StatValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="17" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,3,16,0" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-    </UserControl.Resources>
-
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="860" HorizontalAlignment="Left">
-            <TextBlock Text="Dashboard" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
-
-            <!-- Summary -->
-            <Border Style="{StaticResource Card}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="18" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <StackPanel Grid.Row="0" Grid.Column="0">
-                        <TextBlock Text="STATUS" Style="{StaticResource StatLabel}" />
-                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource StatValue}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="1">
-                        <TextBlock Text="PLAYERS" Style="{StaticResource StatLabel}" />
-                        <TextBlock Text="{Binding PlayersText}" Style="{StaticResource StatValue}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="2">
-                        <TextBlock Text="ROUNDS" Style="{StaticResource StatLabel}" />
-                        <TextBlock Text="{Binding RoundsText}" Style="{StaticResource StatValue}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="3">
-                        <TextBlock Text="START DATE" Style="{StaticResource StatLabel}" />
-                        <TextBlock Text="{Binding StartDateText}" Style="{StaticResource StatValue}" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2">
-                        <TextBlock Text="LOCATION" Style="{StaticResource StatLabel}" />
-                        <TextBlock Text="{Binding LocationText}" Style="{StaticResource StatValue}" FontSize="14" FontWeight="Normal" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2">
-                        <TextBlock Text="FORMAT" Style="{StaticResource StatLabel}" />
-                        <TextBlock Text="{Binding PairingSystemText}" Style="{StaticResource StatValue}" FontSize="14" FontWeight="Normal" />
-                    </StackPanel>
-                </Grid>
-            </Border>
+        <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+            <TextBlock Text="Dashboard" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{Binding PairingSystemText}" Style="{StaticResource MutedText}" Margin="0,0,0,16" />
 
             <!-- Current round + actions -->
-            <Border Style="{StaticResource Card}">
+            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="4,1,1,1">
                 <StackPanel>
-                    <TextBlock Text="{Binding CurrentRoundText}" FontSize="15" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding NextStepText}" Style="{StaticResource MutedText}" Margin="0,4,0,16" />
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" VerticalAlignment="Top">
+                            <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentDarkBrush}" />
+                        </Border>
+                        <TextBlock Text="{Binding CurrentRoundText}" FontSize="16" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding NextStepText}" Style="{StaticResource MutedText}" Margin="0,4,0,12" />
+
+                    <!-- Progress of the whole tournament -->
+                    <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="8" Margin="0,0,0,16"
+                                 Foreground="{StaticResource AccentBrush}" Background="#E7ECF2" BorderThickness="0" />
 
                     <WrapPanel>
                         <Button Content="Start tournament" Style="{StaticResource SuccessButton}" Command="{Binding StartTournamentCommand}"
@@ -75,11 +28,74 @@
                                 Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="Enter results" Style="{StaticResource SecondaryButton}" Command="{Binding EnterResultsCommand}"
                                 Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Finish tournament" Style="{StaticResource SuccessButton}" Command="{Binding CompleteTournamentCommand}"
+                        <Button Content="Finish tournament" Style="{StaticResource SecondaryButton}" Command="{Binding CompleteTournamentCommand}"
                                 Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVisibility}}" />
                     </WrapPanel>
                 </StackPanel>
             </Border>
+
+            <TextBlock Text="Tournament information" Style="{StaticResource SectionTitle}" Margin="0,4,0,10" />
+
+            <!-- Statistics cards: 4 per row -->
+            <UniformGrid Columns="4">
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="PLAYERS" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding PlayersText}" Style="{StaticResource StatValue}" />
+                        <TextBlock Text="{Binding PlayersNote}" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="AVERAGE RATING" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding AverageRatingText}" Style="{StaticResource StatValue}" />
+                        <TextBlock Text="{Binding RatingRangeText}" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="ROUNDS" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding RoundsText}" Style="{StaticResource StatValue}" />
+                        <TextBlock Text="{Binding RoundsLeftText, StringFormat=Rounds left: {0}}" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="START DATE" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding StartDateText}" Style="{StaticResource StatValue}" FontSize="20" />
+                        <TextBlock Text="{Binding LocationText}" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="GAMES PLAYED" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding GamesPlayedText}" Style="{StaticResource StatValue}" />
+                        <TextBlock Text="Results entered (forfeits included)" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="GAMES LEFT" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding GamesLeftText}" Style="{StaticResource StatValue}" />
+                        <TextBlock Text="{Binding GamesLeftDetails}" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="RESULTS" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding ResultsSplitText}" Style="{StaticResource StatValue}" FontSize="14" Margin="0,8,0,0" />
+                        <TextBlock Text="Games played over the board" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="SPECIAL CASES" Style="{StaticResource StatLabel}" />
+                        <TextBlock Text="{Binding SpecialResultsText}" Style="{StaticResource StatValue}" FontSize="14" Margin="0,8,0,0" />
+                        <TextBlock Text="Byes, forfeits and late entries" Style="{StaticResource StatNote}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

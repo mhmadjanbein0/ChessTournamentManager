@@ -1,11 +1,11 @@
-# Pairing, scoring, bye and Buchholz rules (version 1)
+# Pairing, scoring, bye and tie-break rules (SwissGrid, version 2)
 
 > This is a **documented, simplified Swiss system**. It follows the main ideas of
 > Swiss pairing, but it is **not** a complete or certified implementation of the FIDE
 > Dutch system, and it does not claim to be.
 
 Source code: `Core/Pairing/SwissPairingStrategy.cs`, `Core/Pairing/ColorAllocator.cs`,
-`Core/Pairing/PairingStrategy.cs`, `Core/Standings/StandingsCalculator.cs`.
+`Core/Pairing/PairingStrategy.cs`, `Core/Standings/TieBreaks.cs`, `Core/Standings/StandingsCalculator.cs`.
 
 ## 1. What is the Swiss system?
 
@@ -22,6 +22,15 @@ there is a clear winner even with many players and few rounds.
 | Draw (½-½) | 0.5 | 0.5 |
 | Black wins (0-1) | 0 | 1 |
 | **Bye** | 1 (the player with the bye) | none |
+| Forfeit, White wins (+/-) | 1 | 0 |
+| Forfeit, Black wins (-/+) | 0 | 1 |
+| Double forfeit (-/-) | 0 | 0 |
+
+- A **forfeit** is a game that was not played (a player did not come). It gives the
+  points above, but it has no colour and counts as an *unplayed round* for the tie-breaks.
+  The two players still count as having met, so they are never paired again.
+- A **late entry** has no board in the rounds before they joined: 0 points for those rounds.
+- A **withdrawn** player has no board in the rounds after the withdrawal.
 
 - Points are **always calculated** from the recorded results (`Match.GetPointsFor`,
   `TournamentParticipant`). They are never stored, so correcting a result updates
@@ -44,7 +53,11 @@ In round 1 everyone has 0 points, so this is simply rating order.
 
 ### 3.2 Bye (odd number of players)
 
-- The bye goes to the **lowest-ranked player who has not had a bye yet**.
+- Only the **active** players are paired: late entries from the round they joined,
+  withdrawn players never again.
+- The bye goes to the **lowest-ranked player who has not had a bye yet** and has not won
+  a game by forfeit (FIDE C.04: such a player already received a "free" point). A forfeit
+  winner is used only if nobody else can take the bye.
 - If the other players then cannot all be paired (because every remaining option would
   be a rematch), the next-lowest eligible player is tried, and so on.
 - A player **never** receives a second bye. If every player already had one, the round
@@ -157,43 +170,70 @@ Farah 1650, Georges 0.
   generate the round and says why. It never pairs a rematch.
 - Ratings are used for seeding and ordering only. They are never recalculated.
 
-## 5. Buchholz tie-break
+## 5. Tie-breaks
 
-**Definition:**
+Players with the same points are separated by these tie-breaks, **in this order**
+(the order is fixed for every SwissGrid tournament):
 
-> Buchholz(player) = the sum of the **current (final) points** of **all opponents the
-> player actually played**.
+| | Tie-break | Definition |
+|---|---|---|
+| TB1 | **Buchholz Cut-1** | Buchholz without the lowest contribution |
+| TB2 | **Buchholz** | Sum of the contributions of every round (see below) |
+| TB3 | **Sonneborn-Berger** | For each game: points scored × the opponent's score (a win counts the opponent's full score, a draw half of it) |
+| TB4 | **Direct encounter** | Points scored in the games played between the tied players; used only when all of them met each other |
+| TB5 | **Games won** | Number of games won over the board (forfeit wins and byes not counted) |
+| — | **Arbiter's decision** | Only for first place, after the tournament is finished: the winner of a play-off game or of a drawing of lots, recorded on the Final Results screen |
 
-- A **bye is not an opponent**, so it adds nothing to Buchholz. The bye's 1 point does
-  count in the player's own score. (The UI states this convention on the Pairings,
-  Standings and Home screens.)
-- The opponents' points are those they have **now** (at the end of the tournament for the
-  final standings), **not** their points when the game was played.
-- Buchholz is recalculated every time the standings are shown, so it is never stale.
+**Contribution of a round to Buchholz:**
 
-### Worked example (unit test `Buchholz_IsTheSumOfTheOpponentsPoints`)
+- a game played over the board → the opponent's **current (final) score**;
+- an **unplayed round** (bye, forfeit for or against, round missed by a late entry or after
+  a withdrawal) → the player's **own** score. This is FIDE C.07 (2023) Article 16.4: the
+  round counts as a game against a "dummy" opponent who finished with the same score.
+- A game still waiting for a result adds nothing yet.
+
+For Sonneborn-Berger an unplayed round counts as *points obtained in that round × the
+player's own score* (same rule). Simplification (documented): the opponents' scores are
+their real scores; the adjustment of the opponents' own unplayed rounds (Art. 16.3) is not
+applied.
+
+Everything is recalculated every time the standings are shown, so it is never stale.
+
+### Worked example (same games as the unit test `Buchholz_IsTheSumOfTheOpponentsPoints`)
 
 | Round | Board 1 | Board 2 |
 |---|---|---|
 | 1 | P1 – P3 **1-0** | P2 – P4 **½-½** |
 | 2 | P1 – P2 **½-½** | P3 – P4 **0-1** |
 
-| Player | Points | Opponents | Buchholz |
-|---|---|---|---|
-| P1 | 1 + ½ = **1.5** | P3 (0) + P2 (1) | **1** |
-| P4 | ½ + 1 = **1.5** | P2 (1) + P3 (0) | **1** |
-| P2 | ½ + ½ = **1** | P4 (1.5) + P1 (1.5) | **3** |
-| P3 | 0 + 0 = **0** | P1 (1.5) + P4 (1.5) | **3** |
+| Player | Points | Opponents' scores | TB1 BH-C1 | TB2 BH | TB3 SB | TB5 Won |
+|---|---|---|---|---|---|---|
+| P1 | **1.5** | P3 (0), P2 (1) | 1 | 1 | 1×0 + ½×1 = 0.5 | 1 |
+| P4 | **1.5** | P2 (1), P3 (0) | 1 | 1 | ½×1 + 1×0 = 0.5 | 1 |
+| P2 | **1** | P4 (1.5), P1 (1.5) | 1.5 | 3 | | |
+| P3 | **0** | P1 (1.5), P4 (1.5) | 1.5 | 3 | | |
+
+P1 and P4 are equal on every tie-break (they did not meet, so TB4 does not apply). If the
+tournament ended like this, they share first place until the arbiter records the winner of
+a play-off.
+
+Example with a bye (unit test `Buchholz_CountsAByeAsADummyOpponentWithTheOwnScore`):
+3 players; round 1 P1–P2 1-0, P3 bye; round 2 P3–P1 ½-½, P2 bye. P2 has 1 point; its
+Buchholz is P1 (1.5) + its own score for the bye (1) = **2.5**.
 
 ## 6. Standings and ties
 
-1. Sort by **points** (descending).
-2. Then by **Buchholz** (descending).
-3. Players equal on **both** values **share the same rank**, using standard competition
-   ranking: 1, 2=, 2=, 4. The rank is displayed as `2=` and the row is highlighted.
-4. **No other tie-break** is used. Rating and name are used only as a *stable display
-   order* among tied players and never change their rank.
+1. Sort by **points**, then TB1 … TB5 (all descending).
+2. Players equal on **everything** share the same rank, using standard competition ranking:
+   1, 2=, 2=, 4. The rank is displayed as `2=` and the row is highlighted.
+3. Rating and name are used only as a *stable display order* among fully tied players.
+4. For **first place only**, after the tournament is finished, the arbiter's decision
+   makes one winner (rank 1); the other tied players get rank 2.
 
-In the example above, P1 and P4 are both shown as **1=**, P2 is 3rd and P3 is 4th. If the
-tournament ended like this, the Final Results screen would announce a **shared first
-place**.
+## 7. Correcting a result
+
+While the tournament is in progress the arbiter can correct the result of **any** round
+(Results screen, round tabs). Points and tie-breaks are recalculated at once. The pairings
+of later rounds are **not** changed: they were correct with the information known when
+they were made (Swiss-Manager works the same way). After "Finish tournament" results are
+read-only.

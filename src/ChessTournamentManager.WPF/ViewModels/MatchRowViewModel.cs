@@ -3,17 +3,30 @@ using ChessTournamentManager.Core.Models;
 namespace ChessTournamentManager.WPF.ViewModels;
 
 /// <summary>
-/// One read-only row of the Pairings table (player names instead of IDs).
+/// One read-only row of the Pairings table, laid out like a Swiss-Manager pairing list:
+/// Bo. | White | Rtg | Pts | Result | Pts | Black | Rtg (points before the round).
 /// </summary>
 public class MatchRowViewModel
 {
-    public MatchRowViewModel(Match match, Tournament tournament)
+    public MatchRowViewModel(Match match, Tournament tournament, IReadOnlyDictionary<int, decimal> pointsBefore)
     {
         Match = match;
-        WhiteText = Describe(tournament.GetPlayer(match.WhitePlayerId));
-        BlackText = match.BlackPlayerId == null
-            ? "Bye"
-            : Describe(tournament.GetPlayer(match.BlackPlayerId.Value));
+        Player white = tournament.GetPlayer(match.WhitePlayerId);
+        WhiteText = white.FullName;
+        WhiteRating = RoundHelpers.FormatRating(white.Rating);
+        WhitePoints = RoundHelpers.FormatPoints(pointsBefore[white.Id]);
+
+        if (match.BlackPlayerId != null)
+        {
+            Player black = tournament.GetPlayer(match.BlackPlayerId.Value);
+            BlackText = black.FullName;
+            BlackRating = RoundHelpers.FormatRating(black.Rating);
+            BlackPoints = RoundHelpers.FormatPoints(pointsBefore[black.Id]);
+        }
+        else
+        {
+            BlackText = "BYE";
+        }
     }
 
     public Match Match { get; }
@@ -24,9 +37,15 @@ public class MatchRowViewModel
 
     public string WhiteText { get; }
 
+    public string WhiteRating { get; }
+
+    public string WhitePoints { get; }
+
     public string BlackText { get; }
 
-    public string ResultText => Match.ResultText;
+    public string BlackRating { get; } = string.Empty;
 
-    private static string Describe(Player player) => $"{player.FullName} ({player.Rating})";
+    public string BlackPoints { get; } = string.Empty;
+
+    public string ResultText => Match.IsBye ? "+1" : Match.ResultText;
 }

@@ -24,6 +24,8 @@ public class TournamentDetailsViewModel : PageViewModel
 
     public override string Title => "Tournament Details";
 
+    public override string Icon => "\uE946";
+
     public override PageKind Kind => PageKind.Details;
 
     public override bool IsAvailable => Tournament != null;

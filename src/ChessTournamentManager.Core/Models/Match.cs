@@ -78,9 +78,22 @@ public class Match
     /// <summary>True when the board has a valid final result.</summary>
     public bool HasResult => Result != MatchResult.None;
 
+    /// <summary>True when the game was really played over the board (1-0, ½-½ or 0-1).</summary>
+    public bool IsPlayed => Result is MatchResult.WhiteWin or MatchResult.Draw or MatchResult.BlackWin;
+
+    /// <summary>True for +/-, -/+ and -/- (the game was not played).</summary>
+    public bool IsForfeit => Result is MatchResult.WhiteForfeitWin or MatchResult.BlackForfeitWin or MatchResult.DoubleForfeit;
+
+    /// <summary>All results an arbiter can enter for a real game (not a bye).</summary>
+    public static IReadOnlyList<MatchResult> GameResults { get; } = new[]
+    {
+        MatchResult.WhiteWin, MatchResult.Draw, MatchResult.BlackWin,
+        MatchResult.WhiteForfeitWin, MatchResult.BlackForfeitWin, MatchResult.DoubleForfeit
+    };
+
     /// <summary>
     /// Records or corrects the result of a game.
-    /// Only WhiteWin, Draw and BlackWin are accepted, and never for a bye.
+    /// Only the <see cref="GameResults"/> are accepted, and never for a bye.
     /// </summary>
     public void SetResult(MatchResult result)
     {
@@ -89,9 +102,10 @@ public class Match
             throw new TournamentRuleException("A bye has no game result to enter: it is always worth 1 point automatically.");
         }
 
-        if (result != MatchResult.WhiteWin && result != MatchResult.Draw && result != MatchResult.BlackWin)
+        if (!GameResults.Contains(result))
         {
-            throw new TournamentRuleException("Invalid result. Choose White wins (1-0), Draw (½-½) or Black wins (0-1).");
+            throw new TournamentRuleException(
+                "Invalid result. Choose 1-0, ½-½, 0-1, or a forfeit (+/-, -/+, -/-).");
         }
 
         Result = result;
@@ -115,6 +129,16 @@ public class Match
         throw new ArgumentException($"Player {playerId} does not play in match {Id}.", nameof(playerId));
     }
 
+    /// <summary>True when the given player won this game by forfeit (opponent did not come).</summary>
+    public bool IsForfeitWinFor(int playerId) =>
+        (Result == MatchResult.WhiteForfeitWin && playerId == WhitePlayerId) ||
+        (Result == MatchResult.BlackForfeitWin && playerId == BlackPlayerId);
+
+    /// <summary>True when the given player won this game over the board.</summary>
+    public bool IsPlayedWinFor(int playerId) =>
+        (Result == MatchResult.WhiteWin && playerId == WhitePlayerId) ||
+        (Result == MatchResult.BlackWin && playerId == BlackPlayerId);
+
     /// <summary>
     /// Points earned by the given player in this match. A game without a result gives 0
     /// (it is not finished yet), a bye gives <see cref="ByePoints"/>.
@@ -133,7 +157,9 @@ public class Match
             MatchResult.Draw => DrawPoints,
             MatchResult.WhiteWin => isWhite ? WinPoints : LossPoints,
             MatchResult.BlackWin => isWhite ? LossPoints : WinPoints,
-            _ => 0m
+            MatchResult.WhiteForfeitWin => isWhite ? WinPoints : LossPoints,
+            MatchResult.BlackForfeitWin => isWhite ? LossPoints : WinPoints,
+            _ => 0m // None and DoubleForfeit
         };
     }
 
@@ -146,6 +172,9 @@ public class Match
         MatchResult.Draw => "½ - ½",
         MatchResult.BlackWin => "0 - 1",
         MatchResult.Bye => "BYE (+1)",
+        MatchResult.WhiteForfeitWin => "+ / -",
+        MatchResult.BlackForfeitWin => "- / +",
+        MatchResult.DoubleForfeit => "- / -",
         _ => "—"
     };
 }

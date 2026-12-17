@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using ChessTournamentManager.WPF.Services;
 using ChessTournamentManager.WPF.ViewModels;
 
 namespace ChessTournamentManager.WPF.Views;
@@ -9,6 +10,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // Window and taskbar icon: the SwissGrid logo when it is in the Assets folder.
+        if (AppBranding.WindowIcon != null)
+        {
+            Icon = AppBranding.WindowIcon;
+        }
     }
 
     /// <summary>

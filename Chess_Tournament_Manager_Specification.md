@@ -1,5 +1,10 @@
 # Chess Tournament Manager --- Project Specification for Claude Code
 
+> **Version 2 note:** this is the specification of version 1. Version 2 renamed the
+> program **SwissGrid** and added FIDE IDs, forfeits, late entries, withdrawals,
+> corrections of any round, a full tie-break chain with the arbiter's decision,
+> dashboard statistics and printing. See `README.md` and `docs/requirements.md`.
+
 > **Purpose:** This document is the source of truth for implementing the
 > first version of the university OOP project. Follow it closely. Do not
 > expand the scope without approval.
