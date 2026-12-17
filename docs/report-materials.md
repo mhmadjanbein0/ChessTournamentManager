@@ -167,6 +167,10 @@ The class diagrams are in [class-diagram.md](class-diagram.md).
 | Abstraction / interfaces | `ITournamentRepository` (JSON today, SQL possible later); `IDialogService`; the abstract `PairingStrategy`. |
 | Composition | Tournament → Players and Rounds → Matches. |
 
+**Design patterns** (9, more than the 3 required): Strategy, Template Method, Repository,
+DTO + Mapper, Factory Method, MVVM, Command, Observer and Dependency Injection. Where each
+one is in the code: [architecture.md, section 6](architecture.md#6-design-patterns).
+
 ## 9. Swiss system (short explanation for the report)
 
 In a Swiss tournament everybody plays every round against an opponent with a similar

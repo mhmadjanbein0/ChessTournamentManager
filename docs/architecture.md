@@ -28,8 +28,7 @@ flowchart LR
 | ViewModels | `WPF/ViewModels`, `WPF/Services` | Screen state, commands, navigation, confirmations, auto-save, printing (`PrintService`), name and logo (`AppBranding`) | Contain pairing or scoring algorithms |
 | Views | `WPF/Views`, `WPF/Resources`, `WPF/Assets` | XAML layout, one shared style sheet (`Styles.xaml`), the logo | Contain business logic (code-behind is only `InitializeComponent`, plus the window-closing hook and the keyboard shortcuts of the results table) |
 
-**Target framework.** The application targets `net8.0-windows`, as the specification
-requires. The development machine had only the .NET 10 SDK, plus the .NET 8 runtime, and
+**Target framework.** The application targets `net8.0-windows`. The development machine had only the .NET 10 SDK, plus the .NET 8 runtime, and
 that SDK builds .NET 8 projects. Core and Infrastructure target plain `net8.0`, so the
 business logic and the tests do not depend on Windows.
 
@@ -83,7 +82,7 @@ and change one line here. The tournament rules would not change.
 - All colours come from the logo (navy `#1C2C4C`, red `#D8242C`) and are defined once at the
   top of `Styles.xaml`.
 
-| Screen (spec §9) | View | ViewModel |
+| Screen | View | ViewModel |
 |---|---|---|
 | Home / Tournament Setup | `HomeView` | `HomeViewModel` |
 | Tournament Details | `TournamentDetailsView` | `TournamentDetailsViewModel` |
@@ -168,7 +167,21 @@ are in [pairing-and-tie-break-rules.md](pairing-and-tie-break-rules.md).
 | **Composition** | `Tournament` owns `Player`s and `Round`s; `Round` owns `Match`es; `TournamentSession` holds the services | This mirrors the real world: a round cannot exist outside its tournament. |
 | **Template method** (design pattern) | `PairingStrategy.GeneratePairings` checks the state, calls `CreatePairings` and verifies the answer | Every future strategy is automatically protected against invalid pairings. |
 
-## 6. Design decisions
+## 6. Design patterns
+
+| Pattern | Where | What it gives us |
+|---|---|---|
+| **Strategy** | `PairingStrategy` (abstract) and `SwissPairingStrategy`; `TournamentService` receives a `PairingStrategy` in its constructor | The workflow does not depend on the pairing system. |
+| **Template Method** | `PairingStrategy.GeneratePairings` checks the tournament, calls the abstract `CreatePairings`, then checks the result | Every strategy gets the same safety checks (no rematch, one bye, every player once). |
+| **Repository** | `ITournamentRepository`, implemented by `JsonTournamentRepository` | The rules never see files; a database can replace JSON (version 3). |
+| **Data Transfer Object + Mapper** | `TournamentDto`, `PlayerDto`, … and `TournamentMapper` | The JSON format is separate from the domain classes, and loading goes through `Tournament.Restore`, which re-checks every rule. |
+| **Factory Method** | `Match.CreateGame` / `Match.CreateBye`, `PairingResult.Success` / `Failure`, `Player.Restore`, `Tournament.Restore` | Objects can only be created in a valid state. |
+| **Model-View-ViewModel (MVVM)** | `Views/*.xaml` + `ViewModels/*ViewModel` | The interface contains no rules, and the view models can be read and changed without touching XAML. |
+| **Command** | `RelayCommand : ICommand`, used by every button | A button's action and whether it is enabled live in the view model. |
+| **Observer** | `INotifyPropertyChanged` in `ViewModelBase`; the `TournamentSession.TournamentChanged` event | When the tournament changes, every page refreshes itself. |
+| **Dependency Injection** (by hand) | `App.OnStartup` creates the repository, strategy and services and passes them to the constructors | One place decides the concrete classes; tests can use other ones. |
+
+## 7. Design decisions
 
 Version 2 changed decisions 1, 5 and 8 of version 1 and added decisions 9 to 14.
 

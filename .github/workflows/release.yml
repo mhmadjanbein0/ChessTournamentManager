@@ -1,7 +1,7 @@
 # Builds, tests and publishes a GitHub Release whenever a version tag is pushed.
 #
-#   git tag v1.1.0
-#   git push origin v1.1.0
+#   git tag v2.1.0
+#   git push origin v2.1.0
 #
 # If a test fails, no release is created.
 name: Release
