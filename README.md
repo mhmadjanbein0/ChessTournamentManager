@@ -42,8 +42,7 @@ SwissGrid manages Swiss-system chess events of roughly **20–30 players**. The 
 | **Event size** | ~20–30 players |
 | **Install** | Single `.exe`, no dependencies |
 
-> [!TIP]
-> The tournament engine (pairing, scoring, tie-breaks) is fully decoupled from the interface and storage layers. JSON storage can be replaced with a database backend without touching any rule logic — see [Architecture](#7-architecture).
+
 
 ---
 
